@@ -1,6 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import QRCode from 'qrcode';
 import { describeApiError } from '../../../common/api-error-message.util';
+import { AuthService } from '../../../common/auth.service';
 import { TwoFactorSetup } from '../models/two-factor-setup.model';
 import { TwoFactorStatus } from '../models/two-factor-status.model';
 import { TwoFactorApiService } from '../services/two-factor-api.service';
@@ -14,6 +16,9 @@ const CODE_LENGTH = 6;
 })
 export class SecurityPage {
   private readonly api = inject(TwoFactorApiService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly setupWasRequired = this.auth.currentUser()?.mustSetUpTwoFactor === true;
 
   protected readonly status = signal<TwoFactorStatus | null>(null);
   protected readonly setup = signal<TwoFactorSetup | null>(null);
@@ -63,6 +68,7 @@ export class SecurityPage {
       next: (result) => {
         this.setup.set(null);
         this.recoveryCodes.set(result.recoveryCodes);
+        this.auth.restore().subscribe();
         this.reload();
       },
       error: (error) => this.fail(describeApiError(error, 'That code did not work. Try again.')),
@@ -90,6 +96,14 @@ export class SecurityPage {
       next: () => this.reload(),
       error: (error) => this.fail(describeApiError(error, 'Two-factor sign-in could not be turned off.')),
     });
+  }
+
+  protected savedCodes(): void {
+    this.recoveryCodes.set(null);
+
+    if (this.setupWasRequired) {
+      void this.router.navigate(['/library']);
+    }
   }
 
   protected copyCodes(codes: string[]): void {

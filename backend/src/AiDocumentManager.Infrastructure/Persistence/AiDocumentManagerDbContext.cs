@@ -1,6 +1,7 @@
 using AiDocumentManager.Domain.Audit;
 using AiDocumentManager.Domain.Documents;
 using AiDocumentManager.Domain.Folders;
+using AiDocumentManager.Domain.Settings;
 using AiDocumentManager.Domain.Users;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -24,6 +25,8 @@ public sealed class AiDocumentManagerDbContext : IdentityDbContext<AppUser, Iden
     public DbSet<DocumentGrant> DocumentGrants => Set<DocumentGrant>();
 
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+
+    public DbSet<SecurityPolicy> SecurityPolicies => Set<SecurityPolicy>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

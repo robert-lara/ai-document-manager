@@ -27,6 +27,7 @@ ASP.NET Core Identity does all of it: `AppUser : IdentityUser<Guid>`, `UserManag
 - Invitations are the one app-specific workflow (`Invitation`): accepting one creates the user through `UserManager` with a confirmed email.
 - Password reset uses Identity's reset tokens (2-hour lifespan, `DataProtectionTokenProviderOptions`): `ForgotPasswordCommand` always answers 204 and emails a link only for confirmed, non-deactivated accounts; `ResetPasswordCommand` uses `UserManager.ResetPasswordAsync` and clears a temporary lockout.
 - Two-factor sign-in uses Identity's authenticator provider and recovery codes (`Users/TwoFactor`). Login answers 202 `{ requiresTwoFactor: true }`, then `/api/auth/login-2fa` calls `TwoFactorAuthenticatorSignInAsync` or `TwoFactorRecoveryCodeSignInAsync`. Changing 2FA updates the security stamp, so the account endpoints call `RefreshSignInAsync` to keep the current session.
+- A System Admin can require 2FA for everyone (`SecurityPolicy`, `/api/settings/security`; they must have 2FA on themselves first). `TwoFactorRequirementMiddleware` then answers 403 `TwoFactorSetupRequired` to every API call except `/api/auth/*`, `/api/account/two-factor*` and `/api/setup/status` for people without 2FA, `CurrentUserDto.MustSetUpTwoFactor` tells the SPA to send them to `/account/security`, and turning 2FA off is refused.
 
 ## Access control
 

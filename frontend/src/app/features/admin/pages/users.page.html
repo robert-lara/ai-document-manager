@@ -80,6 +80,7 @@
                 <option [value]="role" [selected]="role === user.role">{{ role | roleLabel }}</option>
               }
             </select>
+            <span class="kind-badge">{{ user.twoFactorEnabled ? '2FA on' : '2FA off' }}</span>
             <div class="row__actions">
               @if (user.twoFactorEnabled) {
                 <button type="button" class="button button--small" (click)="resetTwoFactor(user)">Reset two-factor</button>
@@ -90,6 +91,7 @@
             </div>
           } @else {
             <span class="kind-badge">{{ user.role | roleLabel }}</span>
+            <span class="kind-badge">{{ user.twoFactorEnabled ? '2FA on' : '2FA off' }}</span>
             @if (isSelf(user)) {
               <span class="row__meta">you</span>
             }

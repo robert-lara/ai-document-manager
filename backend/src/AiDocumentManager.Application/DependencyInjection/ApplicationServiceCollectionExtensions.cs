@@ -2,6 +2,7 @@ using System.Reflection;
 using AiDocumentManager.Application.Abstractions;
 using AiDocumentManager.Application.Placement;
 using AiDocumentManager.Application.Security;
+using AiDocumentManager.Application.Users.TwoFactor;
 using AiDocumentManager.Application.Users;
 using AiDocumentManager.Application.Validation;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +18,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<AccessGuard>();
         services.AddScoped<PlacementGuard>();
         services.AddScoped<FolderPathResolver>();
+        services.AddScoped<TwoFactorRequirement>();
         AddValidators(services, assembly);
         AddHandlers(services, assembly, typeof(ICommandHandler<,>), typeof(ValidatingCommandHandler<,>));
         AddHandlers(services, assembly, typeof(IQueryHandler<,>), typeof(ValidatingQueryHandler<,>));

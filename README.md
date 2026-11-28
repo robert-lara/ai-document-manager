@@ -101,7 +101,7 @@ See [docs/deployment.md](docs/deployment.md): building the image, pushing it to 
 - Built on ASP.NET Core Identity: users, roles, password hashing, lockout, email confirmation and cookie sign-in all come from the framework.
 - Cookie sessions (HttpOnly, SameSite=Strict, Secure outside development). Every API write must carry an `X-Requested-With` header, which cross-site requests cannot send.
 - Passwords need 12 characters. Five wrong passwords lock the account for 15 minutes. Forgotten passwords are reset through an emailed link that works once and expires after 2 hours; resetting signs the account out everywhere.
-- Two-factor sign-in with an authenticator app (any TOTP app, such as Microsoft Authenticator) can be turned on under Security, with 10 single-use recovery codes. A System Admin can reset it for someone who lost their phone.
+- Two-factor sign-in with an authenticator app (any TOTP app, such as Microsoft Authenticator) can be turned on under Security, with 10 single-use recovery codes. A System Admin can reset it for someone who lost their phone, and can require it for everyone under Admin → Settings: people without it are sent to set it up before they can use the app, and it can't be turned off while required.
 - An audit log records who uploaded, downloaded or deleted which document, and which documents the AI assistant read for whom. Admins and System Admins see it under Admin → Activity. Sign-in and invitation endpoints are also rate limited per IP address.
 - The first administrator is invited by email to the address in `ADMIN_EMAIL`. Only the owner of that inbox can finish setup.
 - Invitation links are single-use, expire after 7 days and are stored only as hashes. Accepting one confirms that person's address.
@@ -111,7 +111,7 @@ See [docs/deployment.md](docs/deployment.md): building the image, pushing it to 
 - Security headers (CSP, nosniff, frame denial, no-referrer) are sent on every response.
 - Secrets live only in environment variables. Blob Storage holds only the uploaded documents. The sign-in keys are kept in the `keys` volume, unencrypted, like the default ASP.NET Core setup; anyone who can read that volume could forge sign-in cookies, so keep it private.
 
-Known limits: two-factor sign-in is optional for each person, not enforced, and the audit log keeps entries forever.
+Known limits: the audit log keeps entries forever.
 
 ## Tests
 

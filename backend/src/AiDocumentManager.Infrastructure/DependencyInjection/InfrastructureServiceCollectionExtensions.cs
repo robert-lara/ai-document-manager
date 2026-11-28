@@ -38,6 +38,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IUserDirectory, UserDirectory>();
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddScoped<IAuditReader, AuditReader>();
+        services.AddScoped<ISecurityPolicyRepository, SecurityPolicyRepository>();
         services.AddScoped<IDocumentGrantRepository, DocumentGrantRepository>();
         services.AddScoped<IDocumentAccess, DocumentAccess>();
         services.AddSingleton<IInvitationTokenService, InvitationTokenService>();

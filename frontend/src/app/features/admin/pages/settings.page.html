@@ -1,0 +1,28 @@
+<section class="admin">
+  <header class="admin__heading">
+    <h1>Admin</h1>
+    <p>Invite people and manage who can do what</p>
+  </header>
+
+  <app-admin-tabs />
+
+  @if (errorMessage()) {
+    <p class="banner" role="alert">{{ errorMessage() }}</p>
+  }
+
+  @if (saved()) {
+    <p class="muted" role="status">Settings saved.</p>
+  }
+
+  <form class="card panel" (submit)="save($event)">
+    <h2>Security</h2>
+    <label class="check">
+      <input type="checkbox" [checked]="requireTwoFactor()" (change)="updateRequireTwoFactor($event)" />
+      <span>Require two-factor sign-in for everyone</span>
+    </label>
+    <p class="muted">People without two-factor sign-in must set it up the next time they use the app.</p>
+    <div>
+      <button type="submit" class="button button--primary" [disabled]="isBusy()">Save</button>
+    </div>
+  </form>
+</section>

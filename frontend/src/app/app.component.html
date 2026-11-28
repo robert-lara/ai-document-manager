@@ -5,15 +5,17 @@
       <span class="brand__name">AI Document Manager</span>
     </a>
     @if (auth.currentUser(); as user) {
-      <nav class="app-nav" aria-label="Main">
-        <a routerLink="/library" routerLinkActive="is-active">Library</a>
-        <a routerLink="/shared" routerLinkActive="is-active">Shared</a>
-        <a routerLink="/search" routerLinkActive="is-active">Search</a>
-        <a routerLink="/assistant" routerLinkActive="is-active">Assistant</a>
-        @if (auth.isAdmin()) {
-          <a routerLink="/admin" routerLinkActive="is-active">Admin</a>
-        }
-      </nav>
+      @if (!user.mustSetUpTwoFactor) {
+        <nav class="app-nav" aria-label="Main">
+          <a routerLink="/library" routerLinkActive="is-active">Library</a>
+          <a routerLink="/shared" routerLinkActive="is-active">Shared</a>
+          <a routerLink="/search" routerLinkActive="is-active">Search</a>
+          <a routerLink="/assistant" routerLinkActive="is-active">Assistant</a>
+          @if (auth.isAdmin()) {
+            <a routerLink="/admin" routerLinkActive="is-active">Admin</a>
+          }
+        </nav>
+      }
       <div class="account">
         <span class="account__name">{{ user.displayName }}</span>
         <a class="account__link" routerLink="/account/security" routerLinkActive="is-active">Security</a>

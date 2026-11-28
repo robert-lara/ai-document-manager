@@ -132,12 +132,14 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRequestedWithCheck();
+app.UseMiddleware<TwoFactorRequirementMiddleware>();
 
 app.MapGet(HealthPath, () => Results.Ok(new { status = "healthy" })).AllowAnonymous();
 app.MapSetupEndpoints();
 app.MapAuthEndpoints();
 app.MapAccountEndpoints();
 app.MapAuditEndpoints();
+app.MapSettingsEndpoints();
 app.MapUserEndpoints();
 app.MapFolderEndpoints();
 app.MapDocumentEndpoints();
