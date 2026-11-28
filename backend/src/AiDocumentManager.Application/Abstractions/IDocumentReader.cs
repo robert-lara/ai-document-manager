@@ -1,14 +1,17 @@
 using AiDocumentManager.Application.Documents;
+using AiDocumentManager.Application.Paging;
 
 namespace AiDocumentManager.Application.Abstractions;
 
 public interface IDocumentReader
 {
-    Task<IReadOnlyList<DocumentSummaryDto>> ListInFolderAsync(Guid? folderId, CancellationToken cancellationToken);
+    Task<PagedList<DocumentSummaryDto>> ListInFolderAsync(Guid? folderId, PageRequest page, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<SharedDocumentDto>> ListSharedWithMeAsync(CancellationToken cancellationToken);
+    Task<long> TotalSizeInFolderAsync(Guid? folderId, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<AdminDocumentDto>> ListAllAsync(CancellationToken cancellationToken);
+    Task<PagedList<SharedDocumentDto>> ListSharedWithMeAsync(PageRequest page, CancellationToken cancellationToken);
+
+    Task<PagedList<AdminDocumentDto>> ListAllAsync(PageRequest page, CancellationToken cancellationToken);
 
     Task<DocumentFileDto> GetFileAsync(Guid documentId, CancellationToken cancellationToken);
 

@@ -22,7 +22,7 @@ public sealed class DocumentGrantTests : IClassFixture<AiDocumentManagerFactory>
 
         await TestPeople.GrantAsync(admin, documentId, user.Id, view: true, read: false, delete: false);
 
-        var shared = await ApiSession.JsonOf(await user.Session.GetAsync("/api/documents/shared"));
+        var shared = (await ApiSession.JsonOf(await user.Session.GetAsync("/api/documents/shared"))).GetProperty("items");
 
         Assert.Equal(1, shared.GetArrayLength());
         Assert.False(shared[0].GetProperty("canRead").GetBoolean());
@@ -56,7 +56,7 @@ public sealed class DocumentGrantTests : IClassFixture<AiDocumentManagerFactory>
 
         await TestPeople.GrantAsync(admin, documentId, user.Id, view: false, read: true, delete: false);
 
-        Assert.Equal(0, (await ApiSession.JsonOf(await user.Session.GetAsync("/api/documents/shared"))).GetArrayLength());
+        Assert.Equal(0, (await ApiSession.JsonOf(await user.Session.GetAsync("/api/documents/shared"))).GetProperty("totalCount").GetInt32());
         Assert.Equal(HttpStatusCode.OK, (await user.Session.GetAsync($"/api/documents/{documentId}/content")).StatusCode);
     }
 
@@ -113,7 +113,7 @@ public sealed class DocumentGrantTests : IClassFixture<AiDocumentManagerFactory>
         Assert.Equal(1, await TestPeople.SearchCountAsync(admin.Session, "adminvisibleword"));
         Assert.Equal(HttpStatusCode.OK, (await admin.Session.GetAsync($"/api/documents/{documentId}/content")).StatusCode);
 
-        var everything = await ApiSession.JsonOf(await admin.Session.GetAsync("/api/documents/all"));
+        var everything = (await ApiSession.JsonOf(await admin.Session.GetAsync("/api/documents/all?pageSize=200"))).GetProperty("items");
 
         Assert.Contains(everything.EnumerateArray(), item => item.GetProperty("id").GetGuid() == documentId);
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.Session.DeleteAsync($"/api/documents/{documentId}")).StatusCode);

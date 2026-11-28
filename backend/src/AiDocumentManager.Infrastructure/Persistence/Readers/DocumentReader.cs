@@ -1,5 +1,7 @@
 using AiDocumentManager.Application.Abstractions;
 using AiDocumentManager.Application.Documents;
+using AiDocumentManager.Application.Paging;
+using AiDocumentManager.Domain.Documents;
 using AiDocumentManager.Domain.Exceptions;
 using AiDocumentManager.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
@@ -17,14 +19,14 @@ internal sealed class DocumentReader : IDocumentReader
         _user = user;
     }
 
-    public async Task<IReadOnlyList<DocumentSummaryDto>> ListInFolderAsync(
+    public Task<PagedList<DocumentSummaryDto>> ListInFolderAsync(
         Guid? folderId,
+        PageRequest page,
         CancellationToken cancellationToken)
     {
-        return await _context.Documents
-            .AsNoTracking()
-            .Where(document => document.OwnerId == _user.UserId && document.FolderId == folderId)
+        return InFolder(folderId)
             .OrderBy(document => document.Name)
+            .ThenBy(document => document.Id)
             .Select(document => new DocumentSummaryDto(
                 document.Id,
                 document.Name,
@@ -32,19 +34,24 @@ internal sealed class DocumentReader : IDocumentReader
                 document.SizeInBytes,
                 document.Summary,
                 document.UploadedAtUtc))
-            .ToListAsync(cancellationToken);
+            .ToPagedListAsync(page, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<SharedDocumentDto>> ListSharedWithMeAsync(CancellationToken cancellationToken)
+    public async Task<long> TotalSizeInFolderAsync(Guid? folderId, CancellationToken cancellationToken)
+    {
+        return await InFolder(folderId).SumAsync(document => document.SizeInBytes, cancellationToken);
+    }
+
+    public Task<PagedList<SharedDocumentDto>> ListSharedWithMeAsync(PageRequest page, CancellationToken cancellationToken)
     {
         var userId = _user.UserId;
 
-        return await (
+        return (
                 from grant in _context.DocumentGrants.AsNoTracking()
                 join document in _context.Documents.AsNoTracking() on grant.DocumentId equals document.Id
                 join owner in _context.Users.AsNoTracking() on document.OwnerId equals owner.Id
                 where grant.UserId == userId && grant.CanView && document.OwnerId != userId
-                orderby document.Name
+                orderby document.Name, document.Id
                 select new SharedDocumentDto(
                     document.Id,
                     document.Name,
@@ -55,15 +62,15 @@ internal sealed class DocumentReader : IDocumentReader
                     owner.Email!,
                     grant.CanRead,
                     grant.CanDelete))
-            .ToListAsync(cancellationToken);
+            .ToPagedListAsync(page, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<AdminDocumentDto>> ListAllAsync(CancellationToken cancellationToken)
+    public Task<PagedList<AdminDocumentDto>> ListAllAsync(PageRequest page, CancellationToken cancellationToken)
     {
-        return await (
+        return (
                 from document in _context.Documents.AsNoTracking()
                 join owner in _context.Users.AsNoTracking() on document.OwnerId equals owner.Id
-                orderby owner.Email, document.Name
+                orderby owner.Email, document.Name, document.Id
                 select new AdminDocumentDto(
                     document.Id,
                     document.Name,
@@ -73,7 +80,7 @@ internal sealed class DocumentReader : IDocumentReader
                     document.UploadedAtUtc,
                     owner.Id,
                     owner.Email!))
-            .ToListAsync(cancellationToken);
+            .ToPagedListAsync(page, cancellationToken);
     }
 
     public async Task<DocumentTextDto> GetTextAsync(
@@ -104,5 +111,12 @@ internal sealed class DocumentReader : IDocumentReader
             .FirstOrDefaultAsync(cancellationToken);
 
         return file ?? throw new DocumentNotFoundException(documentId);
+    }
+
+    private IQueryable<StoredDocument> InFolder(Guid? folderId)
+    {
+        return _context.Documents
+            .AsNoTracking()
+            .Where(document => document.OwnerId == _user.UserId && document.FolderId == folderId);
     }
 }

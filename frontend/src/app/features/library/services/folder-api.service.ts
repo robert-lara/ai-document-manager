@@ -11,8 +11,12 @@ export class FolderApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/folders`;
 
-  getContents(folderId: string | null): Observable<FolderContents> {
-    const params = folderId ? new HttpParams().set('folderId', folderId) : new HttpParams();
+  getContents(folderId: string | null, page: number): Observable<FolderContents> {
+    let params = new HttpParams().set('page', page);
+    if (folderId) {
+      params = params.set('folderId', folderId);
+    }
+
     return this.http.get<FolderContents>(`${this.baseUrl}/contents`, { params });
   }
 

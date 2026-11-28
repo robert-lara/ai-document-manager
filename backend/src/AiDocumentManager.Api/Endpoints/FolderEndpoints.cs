@@ -37,10 +37,13 @@ internal static class FolderEndpoints
 
     private static async Task<IResult> GetContentsAsync(
         Guid? folderId,
+        int? page,
+        int? pageSize,
         IQueryHandler<GetFolderContentsQuery, FolderContentsDto> handler,
         CancellationToken cancellationToken)
     {
-        var contents = await handler.HandleAsync(new GetFolderContentsQuery(folderId), cancellationToken);
+        var query = new GetFolderContentsQuery(folderId, PageRequests.From(page, pageSize));
+        var contents = await handler.HandleAsync(query, cancellationToken);
 
         return Results.Ok(contents);
     }

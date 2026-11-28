@@ -8,9 +8,11 @@
     <p class="banner" role="alert">{{ errorMessage() }}</p>
   }
 
-  @if (isLoading()) {
-    <p class="muted">Loading…</p>
-  } @else if (documents().length === 0) {
+  @if (!documents()) {
+    @if (isLoading()) {
+      <p class="muted">Loading…</p>
+    }
+  } @else if (documents()!.totalCount === 0) {
     <div class="card empty">
       <h2>Nothing shared with you yet</h2>
       <p>When a system admin gives you access to a document it will show up here.</p>
@@ -18,7 +20,7 @@
   } @else {
     <div class="card list">
       <ul class="rows">
-        @for (document of documents(); track document.id) {
+        @for (document of documents()!.items; track document.id) {
           <li class="row">
             <div class="row__body">
               @if (document.canRead) {
@@ -47,6 +49,7 @@
           </li>
         }
       </ul>
+      <app-pager [page]="documents()!.page" [pageSize]="documents()!.pageSize" [totalCount]="documents()!.totalCount" (pageChange)="goToPage($event)" />
     </div>
   }
 </section>

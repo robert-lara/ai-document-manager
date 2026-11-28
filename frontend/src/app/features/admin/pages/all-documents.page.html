@@ -10,9 +10,11 @@
     <p class="banner" role="alert">{{ errorMessage() }}</p>
   }
 
-  @if (isLoading()) {
-    <p class="muted">Loading…</p>
-  } @else if (documents().length === 0) {
+  @if (!documents()) {
+    @if (isLoading()) {
+      <p class="muted">Loading…</p>
+    }
+  } @else if (documents()!.totalCount === 0) {
     <div class="card empty">
       <h2>No documents yet</h2>
       <p>Documents anyone uploads will appear here.</p>
@@ -20,7 +22,7 @@
   } @else {
     <div class="card list">
       <ul class="rows">
-        @for (document of documents(); track document.id) {
+        @for (document of documents()!.items; track document.id) {
           <li class="row">
             <a class="row__main" [href]="contentUrl(document.id)" [attr.download]="document.name">
               <span class="kind-badge">{{ document.kind | documentKindLabel }}</span>
@@ -36,6 +38,7 @@
           </li>
         }
       </ul>
+      <app-pager [page]="documents()!.page" [pageSize]="documents()!.pageSize" [totalCount]="documents()!.totalCount" (pageChange)="load($event)" />
     </div>
   }
 
