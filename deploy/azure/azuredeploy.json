@@ -1,0 +1,185 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "appName": {
+      "type": "string",
+      "defaultValue": "ai-document-manager",
+      "minLength": 2,
+      "maxLength": 32,
+      "metadata": {
+        "description": "Name of the app. Lowercase letters, numbers and hyphens only."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Azure region for the app. Leave the default to use the resource group's region."
+      }
+    },
+    "databaseConnectionString": {
+      "type": "securestring",
+      "metadata": {
+        "description": "Connection string of your existing SQL Server or Azure SQL database."
+      }
+    },
+    "blobConnectionString": {
+      "type": "securestring",
+      "metadata": {
+        "description": "Connection string of your existing Azure Blob Storage account."
+      }
+    },
+    "sendGridApiKey": {
+      "type": "securestring",
+      "metadata": {
+        "description": "Your SendGrid API key."
+      }
+    },
+    "sendGridFromEmail": {
+      "type": "string",
+      "metadata": {
+        "description": "The sender address you verified in SendGrid."
+      }
+    },
+    "adminEmail": {
+      "type": "string",
+      "metadata": {
+        "description": "Your email address. You receive the invitation to become the System Admin."
+      }
+    },
+    "anthropicApiKey": {
+      "type": "securestring",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional. An Anthropic API key turns on the AI features."
+      }
+    },
+    "image": {
+      "type": "string",
+      "defaultValue": "ghcr.io/robert-lara/ai-document-manager:latest",
+      "metadata": {
+        "description": "The app image. Leave the default."
+      }
+    }
+  },
+  "variables": {
+    "environmentName": "[format('{0}-env', parameters('appName'))]",
+    "containerPort": 8080,
+    "baseSecrets": [
+      {
+        "name": "database-connection-string",
+        "value": "[parameters('databaseConnectionString')]"
+      },
+      {
+        "name": "blob-connection-string",
+        "value": "[parameters('blobConnectionString')]"
+      },
+      {
+        "name": "sendgrid-api-key",
+        "value": "[parameters('sendGridApiKey')]"
+      }
+    ],
+    "anthropicSecrets": "[if(empty(parameters('anthropicApiKey')), createArray(), createArray(createObject('name', 'anthropic-api-key', 'value', parameters('anthropicApiKey'))))]",
+    "baseEnvironment": [
+      {
+        "name": "Database__ConnectionString",
+        "secretRef": "database-connection-string"
+      },
+      {
+        "name": "FileStorage__ConnectionString",
+        "secretRef": "blob-connection-string"
+      },
+      {
+        "name": "SendGrid__ApiKey",
+        "secretRef": "sendgrid-api-key"
+      },
+      {
+        "name": "SendGrid__FromEmail",
+        "value": "[parameters('sendGridFromEmail')]"
+      },
+      {
+        "name": "SendGrid__FromName",
+        "value": "AI Document Manager"
+      },
+      {
+        "name": "Setup__AdminEmail",
+        "value": "[parameters('adminEmail')]"
+      }
+    ],
+    "anthropicEnvironment": "[if(empty(parameters('anthropicApiKey')), createArray(), createArray(createObject('name', 'Anthropic__ApiKey', 'secretRef', 'anthropic-api-key')))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.App/managedEnvironments",
+      "apiVersion": "2024-03-01",
+      "name": "[variables('environmentName')]",
+      "location": "[parameters('location')]",
+      "properties": {}
+    },
+    {
+      "type": "Microsoft.App/containerApps",
+      "apiVersion": "2024-03-01",
+      "name": "[parameters('appName')]",
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.App/managedEnvironments', variables('environmentName'))]"
+      ],
+      "properties": {
+        "managedEnvironmentId": "[resourceId('Microsoft.App/managedEnvironments', variables('environmentName'))]",
+        "configuration": {
+          "ingress": {
+            "external": true,
+            "targetPort": "[variables('containerPort')]",
+            "transport": "auto",
+            "allowInsecure": false
+          },
+          "secrets": "[concat(variables('baseSecrets'), variables('anthropicSecrets'))]"
+        },
+        "template": {
+          "containers": [
+            {
+              "name": "ai-document-manager",
+              "image": "[parameters('image')]",
+              "resources": {
+                "cpu": "[json('0.5')]",
+                "memory": "1Gi"
+              },
+              "env": "[concat(variables('baseEnvironment'), variables('anthropicEnvironment'))]",
+              "probes": [
+                {
+                  "type": "Startup",
+                  "httpGet": {
+                    "path": "/healthz",
+                    "port": "[variables('containerPort')]"
+                  },
+                  "initialDelaySeconds": 5,
+                  "periodSeconds": 15,
+                  "failureThreshold": 10
+                },
+                {
+                  "type": "Liveness",
+                  "httpGet": {
+                    "path": "/healthz",
+                    "port": "[variables('containerPort')]"
+                  },
+                  "periodSeconds": 30
+                }
+              ]
+            }
+          ],
+          "scale": {
+            "minReplicas": 1,
+            "maxReplicas": 1
+          }
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "appUrl": {
+      "type": "string",
+      "value": "[format('https://{0}', reference(resourceId('Microsoft.App/containerApps', parameters('appName')), '2024-03-01').configuration.ingress.fqdn)]"
+    }
+  }
+}

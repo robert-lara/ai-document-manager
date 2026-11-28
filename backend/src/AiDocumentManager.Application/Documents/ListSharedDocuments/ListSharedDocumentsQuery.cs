@@ -1,0 +1,3 @@
+namespace AiDocumentManager.Application.Documents.ListSharedDocuments;
+
+public sealed record ListSharedDocumentsQuery;

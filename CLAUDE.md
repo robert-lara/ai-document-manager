@@ -1,4 +1,4 @@
-# DocuVault
+# AI Document Manager
 
 Upload, organise and full-text search documents (pdf, doc, docx, md, txt, json, csv). No editing.
 
@@ -8,29 +8,40 @@ Upload, organise and full-text search documents (pdf, doc, docx, md, txt, json, 
 ## Run
 
 ```bash
-dotnet run --project backend/src/DocuVault.Api
+docker compose -f docker-compose.dev.yml up -d
+dotnet run --project backend/src/AiDocumentManager.Api
 cd frontend && npm start
 ```
 
 The API listens on http://localhost:5188 and the Angular dev server proxies `/api` to it (`frontend/proxy.conf.json`).
-Data (SQLite database and uploaded files) lives in `backend/src/DocuVault.Api/App_Data` and is git-ignored.
+Data is in SQL Server and Azure Blob Storage. The only thing on disk is the sign-in keys folder (`backend/src/AiDocumentManager.Api/keys`, git-ignored).
+
+## Authentication
+
+ASP.NET Core Identity does all of it: `AppUser : IdentityUser<Guid>`, `UserManager`, `SignInManager`, `RoleManager`, `IdentityDbContext`, Identity cookies, lockout, email-confirmation tokens and security-stamp validation (`AddAiDocumentManagerIdentity`). Never write a custom authenticator, session validator, password hasher or token system: extend the Identity setup instead.
+
+- Roles are Identity roles (`User`, `Admin`, `SystemAdmin`, seeded at startup by `SeedRolesAsync`). `IUserDirectory` is the read side (users with their role and active state).
+- A deactivated user is an Identity lockout with no end date. Role changes and deactivation update the security stamp, and the stamp is validated on every request, so the user is signed out immediately and signs in again to pick up a new role.
+- Five wrong passwords lock an account for 15 minutes (HTTP 423). Sign-in needs a confirmed email (`RequireConfirmedEmail`); every account comes from an invitation, which confirms it.
+- The sign-in cookie is protected by the Data Protection key ring, which is kept in the keys folder (see Configuration and first run).
+- Invitations are the one app-specific workflow (`Invitation`): accepting one creates the user through `UserManager` with a confirmed email.
 
 ## Access control
 
-Everything under `/api` except `/api/auth/login`, `/api/auth/accept-invitation` and `/healthz` needs a signed-in user (cookie session, fallback authorization policy). Roles are `User`, `Admin` and `SystemAdmin`.
+Everything under `/api` except `/api/auth/login`, `/api/auth/accept-invitation`, `/api/setup/status` and `/healthz` needs a signed-in user (cookie session, fallback authorization policy). Roles are `User`, `Admin` and `SystemAdmin`.
 
 - Folders and documents belong to their owner (`OwnerId`). Repositories, readers and search filter by the current user (`ICurrentUser`, implemented by `HttpCurrentUser`), so handlers never see other people's folders.
 - Admins and System Admins can read and search every document. Only System Admins set per-document grants (`DocumentGrant`: View, Read, Delete, independent) and change roles. Admins can invite Users; System Admins can invite anyone.
 - Reads go through `DocumentAccessFilter.ReadableBy` (owner, admin, or a Read grant). Delete and move go through `IDocumentAccess.EnsureAsync`. Unreadable documents answer 404, readable ones without the permission answer 403.
 - The AI tools reuse the same readers and search, so the assistant is scoped to the asking user automatically. Never give an agent a reader that bypasses `ICurrentUser`.
-- Every API write needs the `X-Requested-With: DocuVault` header (the Angular interceptor adds it).
-- First System Admin comes from `Bootstrap:Email` / `Bootstrap:Password` (user-secrets locally). Items created before accounts existed are assigned to the oldest System Admin at startup.
-- Tests: `dotnet test backend` (in-process API tests in `backend/tests/DocuVault.Api.Tests`). Add a test there for every new rule.
+- Every API write needs the `X-Requested-With: ai-document-manager` header (the Angular interceptor adds it).
+- The first System Admin is invited by email at startup (see below). Accepting an invitation confirms the email.
+- Tests: `dotnet test backend` (in-process API tests in `backend/tests/AiDocumentManager.Api.Tests`, run against real SQL Server and Azurite, see below). Add a test there for every new rule.
 - Docker and Azure Container Registry deployment: see `README.md` and `docs/deployment.md`.
 
 ## AI (Microsoft Agent Framework + Claude)
 
-The agents live in `backend/src/DocuVault.Infrastructure/Agents` and are built on `Microsoft.Agents.AI` with Claude through the `Anthropic` SDK (`AsIChatClient`). Application only sees the ports `IDocumentAssistant`, `IDocumentSummarizer` and `IFolderSuggester`.
+The agents live in `backend/src/AiDocumentManager.Infrastructure/Agents` and are built on `Microsoft.Agents.AI` with Claude through the `Anthropic` SDK (`AsIChatClient`). Application only sees the ports `IDocumentAssistant`, `IDocumentSummarizer` and `IFolderSuggester`.
 
 - Document assistant: a `ChatClientAgent` with the tools `search_documents` and `read_document`. It answers questions and reports the files it read.
 - Summarizer: summarises each upload. Failures are logged and the document is stored without a summary.
@@ -40,17 +51,33 @@ The agents live in `backend/src/DocuVault.Infrastructure/Agents` and are built o
 Configure the key once (never commit it):
 
 ```bash
-dotnet user-secrets set "Anthropic:ApiKey" "<key>" --project backend/src/DocuVault.Api
+dotnet user-secrets set "Anthropic:ApiKey" "<key>" --project backend/src/AiDocumentManager.Api
 ```
 
 `ANTHROPIC_API_KEY` also works. Optional settings: `Anthropic:AssistantModel` (default `claude-sonnet-5-5`) and `Anthropic:LightweightModel` (default `claude-haiku-5-5`). Without a key the app still runs: summaries are empty, uploads go to the chosen folder, and the assistant answers with 503.
 
 ## Email (SendGrid)
 
-`IInvitationEmailSender` (Application port) is implemented by `SendGridInvitationEmailSender` in `backend/src/DocuVault.Infrastructure/Email`, which calls the SendGrid v3 API over `HttpClient`. It is enabled only when `SendGrid:ApiKey` (or `SENDGRID_API_KEY`), `SendGrid:FromEmail` and `SendGrid:PublicBaseUrl` are set. A failed send is logged and never blocks invitation creation: the API returns `emailSent: false` and the admin copies the link.
+## Configuration and first run
+
+All settings are environment variables (`Database__ConnectionString`, `FileStorage__ConnectionString` or `FileStorage__AccountUrl`, `SendGrid__*`, `Setup__AdminEmail`, `App__PublicUrl`, `Anthropic__ApiKey`). `StartupChecks.RequireConfiguration` stops the app with a message naming the missing ones; SendGrid is optional only in Development. Never write secrets to disk or add a settings UI.
+
+- The first System Admin is invited by email: at startup, while no user exists, `InviteAdministratorCommand` revokes any pending invitation for `Setup:AdminEmail` and sends a new one (SystemAdmin role). There is no public registration and nothing depends on reading logs. `GET /api/setup/status` answers `NeedsAdministrator` or `Ready`; the SPA shows `/setup` until then.
+- Email links use `App:PublicUrl` (`PublicUrlResolver`: the setting, then Azure App Service `WEBSITE_HOSTNAME`, then Azure Container Apps' name and DNS suffix). Never build links from the request's Host header in production.
+- Sign-in keys (ASP.NET Core Data Protection) persist to `DataProtection:KeysDirectory` with the framework's file-system provider (`/keys` in Docker, an optional volume). Unencrypted by design; no key vault, certificate or custom encryption.
+- Emails: `IInvitationEmailSender` (Application port) goes over the SendGrid v3 API through `SendGridMailClient`. A failed send is logged and never blocks the operation. In Development without SendGrid the invitation link is logged.
+- `docker-compose.yml` is the deliverable for non-technical users (the published image `ghcr.io/robert-lara/ai-document-manager` plus Caddy for HTTPS, `.env` for the values). `deploy/azure/azuredeploy.json` (ARM, used by the README's Deploy to Azure button) creates only a Container Apps environment and app from that image; keep its settings in step with `StartupChecks`. `.github/workflows/publish.yml` publishes the image on every push to `main` (`latest`, `sha-…`) and on `v*` tags (`1.2.3`). `docker-compose.dev.yml` has SQL Server (with Full-Text) and Azurite for development and tests.
+
+## Database and file storage
+
+SQL Server (Azure SQL) and Azure Blob Storage only. There is one `AiDocumentManagerDbContext` and one migration set in `Persistence/Migrations`.
+
+- Names are case-insensitive through SQL Server's default collation. Folder parents use `NoAction`, so `FolderRepository.RemoveAsync` deletes the folder subtree itself.
+- Search: `DocumentSearch` uses `CONTAINSTABLE` over a full-text index created in the initial migration, and builds snippets in C# (`SnippetBuilder`). SQL Server indexes in the background, so a new upload can take a moment to become searchable (tests use `TestPeople.WaitUntilSearchableAsync`). The plain SQL Server image has no Full-Text Search: use `docker/mssql`.
+- `AzureBlobDocumentFileStore` stores one blob per document, named by the document id. Blob Storage holds only the uploaded documents: nothing else may be written there (`BlobStorageContentsTests` checks it).
+- Tests need `AI_DOCUMENT_MANAGER_TEST_SQLSERVER` (a server connection string without a database) and `AI_DOCUMENT_MANAGER_TEST_BLOB` (a blob connection string, `UseDevelopmentStorage=true` for Azurite). Each test class creates and deletes its own database and containers, so use a throwaway server.
 
 ## Notes
 
-- Schema changes need a migration: `dotnet ef migrations add <Name> --project backend/src/DocuVault.Infrastructure --startup-project backend/src/DocuVault.Api --output-dir Persistence/Migrations`.
-- Generated migration files contain `/// <inheritdoc />` and `// <auto-generated />` comments. Strip them to honour the no-comments rule.
-- Search uses a SQLite FTS5 table (`DocumentSearchIndex`) kept in sync by triggers created in the initial migration.
+- Schema changes need a migration: `dotnet ef migrations add <Name> --project backend/src/AiDocumentManager.Infrastructure --startup-project backend/src/AiDocumentManager.Api --output-dir Persistence/Migrations`, run with `Database__ConnectionString`, `FileStorage__ConnectionString`, `SendGrid__ApiKey`, `SendGrid__FromEmail`, `Setup__AdminEmail` and `App__PublicUrl` set to any placeholder so the host can start.
+- Generated migration files contain `/// <inheritdoc />` and `// <auto-generated />` comments. Strip them to honour the no-comments rule. The full-text catalog and index in the initial migration are hand-written: keep them if you regenerate it.

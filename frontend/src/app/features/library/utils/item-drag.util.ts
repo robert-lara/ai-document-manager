@@ -1,6 +1,6 @@
 import { LibraryItem } from '../models/library-item.model';
 
-const ITEM_MIME_TYPE = 'application/x-docuvault-item';
+const ITEM_MIME_TYPE = 'application/x-ai-document-manager-item';
 
 export function beginItemDrag(event: DragEvent, item: LibraryItem): void {
   event.dataTransfer?.setData(ITEM_MIME_TYPE, JSON.stringify(item));
