@@ -6,23 +6,28 @@ namespace AiDocumentManager.Infrastructure.Search;
 internal static partial class SnippetBuilder
 {
     private const int LeadingTokenCount = 8;
-    private const int WindowBeforeInCharacters = 120;
-    private const int WindowLengthInCharacters = 480;
+    public const int WindowBeforeInCharacters = 120;
+    public const int WindowLengthInCharacters = 480;
 
     public static string Build(string text, IReadOnlyList<string> terms)
     {
         var matchIndex = FirstMatchIndex(text, terms);
         var windowStart = matchIndex < 0 ? 0 : Math.Max(0, matchIndex - WindowBeforeInCharacters);
         var windowEnd = Math.Min(text.Length, windowStart + WindowLengthInCharacters);
-        var window = text[windowStart..windowEnd];
+
+        return FromWindow(text[windowStart..windowEnd], windowStart > 0, windowEnd < text.Length, terms);
+    }
+
+    public static string FromWindow(string window, bool hasTextBefore, bool hasTextAfter, IReadOnlyList<string> terms)
+    {
         var tokens = WordPattern().Matches(window).ToList();
 
-        if (windowStart > 0 && tokens.Count > 0)
+        if (hasTextBefore && tokens.Count > 0)
         {
             tokens.RemoveAt(0);
         }
 
-        if (windowEnd < text.Length && tokens.Count > 0)
+        if (hasTextAfter && tokens.Count > 0)
         {
             tokens.RemoveAt(tokens.Count - 1);
         }
@@ -36,7 +41,7 @@ internal static partial class SnippetBuilder
         var start = first < 0 ? 0 : Math.Max(0, first - LeadingTokenCount);
         var end = Math.Min(tokens.Count, start + SnippetMarkers.TokenCount);
 
-        return Assemble(window, tokens, start, end, terms, windowStart > 0 || start > 0, windowEnd < text.Length || end < tokens.Count);
+        return Assemble(window, tokens, start, end, terms, hasTextBefore || start > 0, hasTextAfter || end < tokens.Count);
     }
 
     private static string Assemble(
