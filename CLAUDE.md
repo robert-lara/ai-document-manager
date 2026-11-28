@@ -25,6 +25,8 @@ ASP.NET Core Identity does all of it: `AppUser : IdentityUser<Guid>`, `UserManag
 - Five wrong passwords lock an account for 15 minutes (HTTP 423). Sign-in needs a confirmed email (`RequireConfirmedEmail`); every account comes from an invitation, which confirms it.
 - The sign-in cookie is protected by the Data Protection key ring, which is kept in the keys folder (see Configuration and first run).
 - Invitations are the one app-specific workflow (`Invitation`): accepting one creates the user through `UserManager` with a confirmed email.
+- Password reset uses Identity's reset tokens (2-hour lifespan, `DataProtectionTokenProviderOptions`): `ForgotPasswordCommand` always answers 204 and emails a link only for confirmed, non-deactivated accounts; `ResetPasswordCommand` uses `UserManager.ResetPasswordAsync` and clears a temporary lockout.
+- Two-factor sign-in uses Identity's authenticator provider and recovery codes (`Users/TwoFactor`). Login answers 202 `{ requiresTwoFactor: true }`, then `/api/auth/login-2fa` calls `TwoFactorAuthenticatorSignInAsync` or `TwoFactorRecoveryCodeSignInAsync`. Changing 2FA updates the security stamp, so the account endpoints call `RefreshSignInAsync` to keep the current session.
 
 ## Access control
 
@@ -67,6 +69,10 @@ All settings are environment variables (`Database__ConnectionString`, `FileStora
 - Sign-in keys (ASP.NET Core Data Protection) persist to `DataProtection:KeysDirectory` with the framework's file-system provider (`/keys` in Docker, an optional volume). Unencrypted by design; no key vault, certificate or custom encryption.
 - Emails: `IInvitationEmailSender` (Application port) goes over the SendGrid v3 API through `SendGridMailClient`. A failed send is logged and never blocks the operation. In Development without SendGrid the invitation link is logged.
 - `docker-compose.yml` is the deliverable for non-technical users (the published image `ghcr.io/robert-lara/ai-document-manager` plus Caddy for HTTPS, `.env` for the values). `deploy/azure/azuredeploy.json` (ARM, used by the README's Deploy to Azure button) creates only a Container Apps environment and app from that image; keep its settings in step with `StartupChecks`. `.github/workflows/publish.yml` publishes the image on every push to `main` (`latest`, `sha-…`) and on `v*` tags (`1.2.3`). `docker-compose.dev.yml` has SQL Server (with Full-Text) and Azurite for development and tests.
+
+## Audit log
+
+`IAuditLog` records `AuditEntry` rows (`Uploaded`, `Downloaded`, `ReadByAssistant`, `Deleted`) with the user, document id and document name at the time. The handlers that touch documents record them (upload, download, delete document, delete folder for every document inside, and the assistant's `read_document` tool). This is the one place a query handler writes: the audit log is an append-only record, not application state. `GET /api/audit` (Admin and System Admin) pages backwards with `before`.
 
 ## Database and file storage
 

@@ -1,0 +1,8 @@
+import { AuditAction } from './audit-action.enum';
+
+export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
+  [AuditAction.Uploaded]: 'Uploaded',
+  [AuditAction.Downloaded]: 'Downloaded',
+  [AuditAction.ReadByAssistant]: 'Read by the AI assistant',
+  [AuditAction.Deleted]: 'Deleted',
+};

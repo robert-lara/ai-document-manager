@@ -24,6 +24,7 @@ internal sealed class ClaudeDocumentAssistant : IDocumentAssistant
     private readonly IDocumentSearch _search;
     private readonly IFolderReader _folders;
     private readonly IDocumentReader _documents;
+    private readonly IAuditLog _audit;
     private readonly ILogger<ClaudeDocumentAssistant> _logger;
 
     public ClaudeDocumentAssistant(
@@ -31,12 +32,14 @@ internal sealed class ClaudeDocumentAssistant : IDocumentAssistant
         IDocumentSearch search,
         IFolderReader folders,
         IDocumentReader documents,
+        IAuditLog audit,
         ILogger<ClaudeDocumentAssistant> logger)
     {
         _factory = factory;
         _search = search;
         _folders = folders;
         _documents = documents;
+        _audit = audit;
         _logger = logger;
     }
 
@@ -44,7 +47,7 @@ internal sealed class ClaudeDocumentAssistant : IDocumentAssistant
         IReadOnlyList<ChatTurn> conversation,
         CancellationToken cancellationToken)
     {
-        var tools = new DocumentAssistantTools(_search, _folders, _documents);
+        var tools = new DocumentAssistantTools(_search, _folders, _documents, _audit);
         var agent = _factory.CreateAssistantAgent(AgentName, Instructions, tools.AsTools());
 
         try

@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, of, tap } from 'rxjs';
 import { environment } from '../environment/environment';
 import { CurrentUser } from './current-user.model';
+import { TwoFactorRequired } from './two-factor-required.model';
 import { UserRole } from './user-role.enum';
 
 @Injectable({ providedIn: 'root' })
@@ -33,10 +34,30 @@ export class AuthService {
     return this.resolved ? of(this.user()) : this.restore();
   }
 
-  login(email: string, password: string): Observable<CurrentUser> {
-    return this.http.post<CurrentUser>(`${this.baseUrl}/login`, { email, password }).pipe(
+  login(email: string, password: string): Observable<CurrentUser | TwoFactorRequired> {
+    return this.http.post<CurrentUser | TwoFactorRequired>(`${this.baseUrl}/login`, { email, password }).pipe(
+      tap((result) => {
+        if (!('requiresTwoFactor' in result)) {
+          this.user.set(result);
+        }
+      }),
+    );
+  }
+
+  loginTwoFactor(code: string | null, recoveryCode: string | null): Observable<CurrentUser> {
+    const body = code ? { code } : { recoveryCode };
+
+    return this.http.post<CurrentUser>(`${this.baseUrl}/login-2fa`, body).pipe(
       tap((user) => this.user.set(user)),
     );
+  }
+
+  forgotPassword(email: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/forgot-password`, { email });
+  }
+
+  resetPassword(email: string, token: string, newPassword: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/reset-password`, { email, token, newPassword });
   }
 
   acceptInvitation(token: string, displayName: string, password: string): Observable<CurrentUser> {

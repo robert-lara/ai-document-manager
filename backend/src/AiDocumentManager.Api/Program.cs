@@ -136,6 +136,8 @@ app.UseRequestedWithCheck();
 app.MapGet(HealthPath, () => Results.Ok(new { status = "healthy" })).AllowAnonymous();
 app.MapSetupEndpoints();
 app.MapAuthEndpoints();
+app.MapAccountEndpoints();
+app.MapAuditEndpoints();
 app.MapUserEndpoints();
 app.MapFolderEndpoints();
 app.MapDocumentEndpoints();

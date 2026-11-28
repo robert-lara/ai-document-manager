@@ -1,0 +1,49 @@
+<section class="admin">
+  <header class="admin__heading">
+    <h1>Admin</h1>
+    <p>Who uploaded, downloaded, read or deleted documents</p>
+  </header>
+
+  <app-admin-tabs />
+
+  @if (errorMessage()) {
+    <p class="banner" role="alert">{{ errorMessage() }}</p>
+  }
+
+  @if (isLoading() && entries().length === 0) {
+    <p class="muted">Loading…</p>
+  } @else if (entries().length === 0) {
+    <div class="card empty">
+      <h2>No activity yet</h2>
+      <p>Uploads, downloads and deletes will appear here.</p>
+    </div>
+  } @else {
+    <div class="card list">
+      <table class="activity">
+        <thead>
+          <tr>
+            <th scope="col">When</th>
+            <th scope="col">Person</th>
+            <th scope="col">Action</th>
+            <th scope="col">Document</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of entries(); track entry.id) {
+            <tr>
+              <td>{{ entry.occurredAtUtc | date: 'medium' }}</td>
+              <td>{{ entry.userDisplayName }} <span class="muted">{{ entry.userEmail }}</span></td>
+              <td>{{ label(entry) }}</td>
+              <td>{{ entry.documentName }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (hasMore()) {
+      <button type="button" class="button more" [disabled]="isLoading()" (click)="load()">
+        {{ isLoading() ? 'Loading…' : 'Load more' }}
+      </button>
+    }
+  }
+</section>

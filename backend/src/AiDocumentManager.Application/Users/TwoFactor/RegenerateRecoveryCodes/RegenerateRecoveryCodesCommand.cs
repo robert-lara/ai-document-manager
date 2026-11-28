@@ -1,0 +1,3 @@
+namespace AiDocumentManager.Application.Users.TwoFactor.RegenerateRecoveryCodes;
+
+public sealed record RegenerateRecoveryCodesCommand;

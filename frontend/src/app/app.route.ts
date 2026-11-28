@@ -39,6 +39,10 @@ export const appRoutes: Routes = [
             loadChildren: () => import('./features/assistant/assistant.route').then((module) => module.assistantRoutes),
           },
           {
+            path: 'account',
+            loadChildren: () => import('./features/account/account.route').then((module) => module.accountRoutes),
+          },
+          {
             path: 'admin',
             canActivate: [adminGuard],
             loadChildren: () => import('./features/admin/admin.route').then((module) => module.adminRoutes),

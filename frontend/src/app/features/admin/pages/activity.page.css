@@ -1,0 +1,59 @@
+.admin {
+  display: grid;
+  gap: 1rem;
+}
+
+.admin__heading h1 {
+  font-size: 1.9rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.admin__heading p {
+  margin: 0.1rem 0 0;
+  color: var(--text-muted);
+}
+
+.list {
+  overflow-x: auto;
+}
+
+.activity {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.activity th,
+.activity td {
+  padding: 0.7rem 1rem;
+  text-align: left;
+}
+
+.activity th {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.empty {
+  padding: 2.5rem 1rem;
+  text-align: center;
+}
+
+.empty p {
+  margin: 0.35rem 0 0;
+  color: var(--text-muted);
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.more {
+  justify-self: start;
+}
+
+.banner {
+  margin: 0;
+}

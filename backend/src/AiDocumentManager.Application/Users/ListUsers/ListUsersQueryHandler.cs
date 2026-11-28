@@ -22,7 +22,7 @@ public sealed class ListUsersQueryHandler : IQueryHandler<ListUsersQuery, IReadO
 
         return users
             .OrderBy(user => user.Email, StringComparer.Ordinal)
-            .Select(user => new UserDto(user.Id, user.Email, user.DisplayName, user.Role, user.IsActive, user.CreatedAtUtc))
+            .Select(user => new UserDto(user.Id, user.Email, user.DisplayName, user.Role, user.IsActive, user.TwoFactorEnabled, user.CreatedAtUtc))
             .ToList();
     }
 }

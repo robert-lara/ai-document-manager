@@ -38,10 +38,10 @@ internal sealed class DomainExceptionHandler : IExceptionHandler
         {
             FolderNotFoundException or DocumentNotFoundException or UserNotFoundException => StatusCodes.Status404NotFound,
             AccessDeniedException or EmailNotVerifiedException => StatusCodes.Status403Forbidden,
-            InvalidCredentialsException => StatusCodes.Status401Unauthorized,
+            InvalidCredentialsException or InvalidTwoFactorCodeException or TwoFactorSignInExpiredException => StatusCodes.Status401Unauthorized,
             AccountLockedException => StatusCodes.Status423Locked,
             DuplicateItemNameException or InvalidFolderMoveException or DuplicateEmailException => StatusCodes.Status409Conflict,
-            RequestValidationException or InvalidItemNameException or InvalidInvitationException => StatusCodes.Status400BadRequest,
+            RequestValidationException or InvalidItemNameException or InvalidInvitationException or InvalidPasswordResetException => StatusCodes.Status400BadRequest,
             UnsupportedDocumentKindException => StatusCodes.Status415UnsupportedMediaType,
             DocumentTextExtractionFailedException => StatusCodes.Status422UnprocessableEntity,
             AssistantUnavailableException => StatusCodes.Status503ServiceUnavailable,

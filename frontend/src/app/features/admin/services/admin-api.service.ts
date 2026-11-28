@@ -1,9 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environment/environment';
 import { UserRole } from '../../../common/user-role.enum';
 import { AdminDocument } from '../models/admin-document.model';
+import { AuditEntry } from '../models/audit-entry.model';
 import { AdminUser } from '../models/admin-user.model';
 import { DocumentGrant } from '../models/document-grant.model';
 import { GrantFlags } from '../models/grant-flags.model';
@@ -15,6 +17,7 @@ export class AdminApiService {
   private readonly http = inject(HttpClient);
   private readonly usersUrl = `${environment.apiBaseUrl}/users`;
   private readonly invitationsUrl = `${environment.apiBaseUrl}/invitations`;
+  private readonly auditUrl = `${environment.apiBaseUrl}/audit`;
   private readonly documentsUrl = `${environment.apiBaseUrl}/documents`;
 
   listUsers(): Observable<AdminUser[]> {
@@ -27,6 +30,16 @@ export class AdminApiService {
 
   setActive(userId: string, isActive: boolean): Observable<void> {
     return this.http.put<void>(`${this.usersUrl}/${userId}/active`, { isActive });
+  }
+
+  resetTwoFactor(userId: string): Observable<void> {
+    return this.http.post<void>(`${this.usersUrl}/${userId}/two-factor/reset`, {});
+  }
+
+  listAudit(take: number, before: string | null): Observable<AuditEntry[]> {
+    const params = before ? new HttpParams().set('take', take).set('before', before) : new HttpParams().set('take', take);
+
+    return this.http.get<AuditEntry[]>(this.auditUrl, { params });
   }
 
   listInvitations(): Observable<Invitation[]> {

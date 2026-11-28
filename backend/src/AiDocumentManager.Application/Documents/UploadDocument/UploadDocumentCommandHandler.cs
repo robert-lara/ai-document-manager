@@ -2,6 +2,7 @@ using AiDocumentManager.Application.Abstractions;
 using AiDocumentManager.Application.Exceptions;
 using AiDocumentManager.Application.Folders;
 using AiDocumentManager.Application.Placement;
+using AiDocumentManager.Domain.Audit;
 using AiDocumentManager.Domain.Documents;
 
 namespace AiDocumentManager.Application.Documents.UploadDocument;
@@ -17,6 +18,7 @@ public sealed class UploadDocumentCommandHandler : ICommandHandler<UploadDocumen
     private readonly PlacementGuard _placement;
     private readonly FolderPathResolver _pathResolver;
     private readonly ICurrentUser _currentUser;
+    private readonly IAuditLog _audit;
     private readonly TimeProvider _clock;
 
     public UploadDocumentCommandHandler(
@@ -29,6 +31,7 @@ public sealed class UploadDocumentCommandHandler : ICommandHandler<UploadDocumen
         PlacementGuard placement,
         FolderPathResolver pathResolver,
         ICurrentUser currentUser,
+        IAuditLog audit,
         TimeProvider clock)
     {
         _documents = documents;
@@ -40,6 +43,7 @@ public sealed class UploadDocumentCommandHandler : ICommandHandler<UploadDocumen
         _placement = placement;
         _pathResolver = pathResolver;
         _currentUser = currentUser;
+        _audit = audit;
         _clock = clock;
     }
 
@@ -103,6 +107,7 @@ public sealed class UploadDocumentCommandHandler : ICommandHandler<UploadDocumen
             _clock.GetUtcNow().UtcDateTime);
 
         await _documents.AddAsync(StoredDocument.Create(upload), cancellationToken);
+        await _audit.RecordAsync(AuditAction.Uploaded, documentId, name, cancellationToken);
 
         return folderId;
     }

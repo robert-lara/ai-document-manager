@@ -10,13 +10,13 @@ You can expect an acknowledgement within a few days. Please give us reasonable t
 
 ## Scope
 
-In scope: sign-in and sessions, first-administrator invitation, invitations, roles, per-document permissions, access to other people's documents (including through the AI assistant), file upload and download, and the Docker image.
+In scope: sign-in and sessions, first-administrator invitation, invitations, password reset, two-factor sign-in, the audit log, roles, per-document permissions, access to other people's documents (including through the AI assistant), file upload and download, and the Docker image.
 
 Out of scope: problems that need a compromised server or volume, and the known limits below.
 
 ## Known limits
 
-- There is no password reset page, multi-factor sign-in or audit log yet.
+- Two-factor sign-in is optional for each person, not enforced.
 - The Data Protection keys (they protect sign-in cookies) are stored unencrypted in the `keys` volume, so access to that volume must be restricted.
 
 ## Supported versions

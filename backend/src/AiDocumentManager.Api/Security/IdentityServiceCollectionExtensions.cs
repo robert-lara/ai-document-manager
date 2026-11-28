@@ -11,7 +11,7 @@ internal static class IdentityServiceCollectionExtensions
     private const int MinimumPasswordLength = 12;
     private const int MaximumFailedAccessAttempts = 5;
     private const int LockoutMinutes = 15;
-    private const int ConfirmationTokenHours = 24;
+    private const int ResetTokenHours = 2;
 
     public static IServiceCollection AddAiDocumentManagerIdentity(this IServiceCollection services, bool requireSecureCookies)
     {
@@ -35,7 +35,7 @@ internal static class IdentityServiceCollectionExtensions
             .AddDefaultTokenProviders();
 
         services.Configure<DataProtectionTokenProviderOptions>(options =>
-            options.TokenLifespan = TimeSpan.FromHours(ConfirmationTokenHours));
+            options.TokenLifespan = TimeSpan.FromHours(ResetTokenHours));
         services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
 
         services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();

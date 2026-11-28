@@ -36,6 +36,8 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IDocumentReader, DocumentReader>();
         services.AddScoped<IInvitationRepository, InvitationRepository>();
         services.AddScoped<IUserDirectory, UserDirectory>();
+        services.AddScoped<IAuditLog, AuditLog>();
+        services.AddScoped<IAuditReader, AuditReader>();
         services.AddScoped<IDocumentGrantRepository, DocumentGrantRepository>();
         services.AddScoped<IDocumentAccess, DocumentAccess>();
         services.AddSingleton<IInvitationTokenService, InvitationTokenService>();
@@ -63,6 +65,7 @@ public static class InfrastructureServiceCollectionExtensions
         if (!options.IsConfigured)
         {
             services.AddSingleton<IInvitationEmailSender, DisabledInvitationEmailSender>();
+            services.AddSingleton<IPasswordResetEmailSender, DisabledPasswordResetEmailSender>();
 
             return;
         }
@@ -71,6 +74,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<HttpClient>();
         services.AddSingleton<SendGridMailClient>();
         services.AddSingleton<IInvitationEmailSender, SendGridInvitationEmailSender>();
+        services.AddSingleton<IPasswordResetEmailSender, SendGridPasswordResetEmailSender>();
     }
 
     private static void AddAgents(IServiceCollection services, AnthropicOptions options)

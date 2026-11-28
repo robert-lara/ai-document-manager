@@ -30,7 +30,7 @@ internal sealed class DocumentRepository : IDocumentRepository
             cancellationToken);
     }
 
-    public async Task<IReadOnlyList<string>> ListStorageKeysInFoldersAsync(
+    public async Task<IReadOnlyList<StoredDocument>> ListInFoldersAsync(
         IReadOnlyCollection<Guid> folderIds,
         CancellationToken cancellationToken)
     {
@@ -39,7 +39,6 @@ internal sealed class DocumentRepository : IDocumentRepository
         return await _context.Documents
             .AsNoTracking()
             .Where(item => item.OwnerId == _user.UserId && item.FolderId != null && folderIdList.Contains(item.FolderId.Value))
-            .Select(item => item.StorageKey)
             .ToListAsync(cancellationToken);
     }
 

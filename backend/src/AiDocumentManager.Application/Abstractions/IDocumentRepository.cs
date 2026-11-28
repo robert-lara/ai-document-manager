@@ -8,9 +8,7 @@ public interface IDocumentRepository
 
     Task<bool> NameExistsAsync(Guid? folderId, string name, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<string>> ListStorageKeysInFoldersAsync(
-        IReadOnlyCollection<Guid> folderIds,
-        CancellationToken cancellationToken);
+    Task<IReadOnlyList<StoredDocument>> ListInFoldersAsync(IReadOnlyCollection<Guid> folderIds, CancellationToken cancellationToken);
 
     Task AddAsync(StoredDocument document, CancellationToken cancellationToken);
 

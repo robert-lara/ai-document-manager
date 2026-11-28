@@ -2,6 +2,7 @@ using System.ComponentModel;
 using AiDocumentManager.Application.Abstractions;
 using AiDocumentManager.Application.Assistant;
 using AiDocumentManager.Application.Folders;
+using AiDocumentManager.Domain.Audit;
 using AiDocumentManager.Domain.Exceptions;
 using Microsoft.Extensions.AI;
 
@@ -12,13 +13,15 @@ internal sealed class DocumentAssistantTools
     private readonly IDocumentSearch _search;
     private readonly IFolderReader _folders;
     private readonly IDocumentReader _documents;
+    private readonly IAuditLog _audit;
     private readonly List<AssistantSourceDto> _sources = [];
 
-    public DocumentAssistantTools(IDocumentSearch search, IFolderReader folders, IDocumentReader documents)
+    public DocumentAssistantTools(IDocumentSearch search, IFolderReader folders, IDocumentReader documents, IAuditLog audit)
     {
         _search = search;
         _folders = folders;
         _documents = documents;
+        _audit = audit;
     }
 
     public IReadOnlyList<AssistantSourceDto> ReadSources => _sources;
@@ -58,6 +61,7 @@ internal sealed class DocumentAssistantTools
                 cancellationToken);
 
             RememberSource(document.Id, document.Name);
+            await _audit.RecordAsync(AuditAction.ReadByAssistant, document.Id, document.Name, cancellationToken);
 
             return document.Text;
         }

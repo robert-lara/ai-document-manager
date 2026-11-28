@@ -77,6 +77,12 @@ export class UsersPage {
     this.act(this.api.setActive(user.id, !user.isActive), 'The account could not be updated.');
   }
 
+  protected resetTwoFactor(user: AdminUser): void {
+    if (window.confirm(`Reset two-factor sign-in for ${user.email}? They can set it up again after signing in.`)) {
+      this.act(this.api.resetTwoFactor(user.id), 'Two-factor sign-in could not be reset.');
+    }
+  }
+
   protected isSelf(user: AdminUser): boolean {
     return user.id === this.auth.currentUser()?.id;
   }
