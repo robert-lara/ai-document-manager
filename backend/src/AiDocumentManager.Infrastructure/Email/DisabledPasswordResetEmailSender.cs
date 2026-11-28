@@ -14,9 +14,7 @@ internal sealed class DisabledPasswordResetEmailSender : IPasswordResetEmailSend
 
     public Task SendAsync(string toEmail, string resetLink, CancellationToken cancellationToken)
     {
-        var link = resetLink.Replace("\r", string.Empty).Replace("\n", string.Empty);
-
-        _logger.LogWarning("SendGrid is not configured, so no password reset email was sent. Reset link: {Link}", link);
+        _logger.LogWarning("SendGrid is not configured, so no password reset email was sent.");
 
         return Task.CompletedTask;
     }
