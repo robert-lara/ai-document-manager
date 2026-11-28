@@ -1,0 +1,20 @@
+using DocuVault.Domain.Documents;
+
+namespace DocuVault.Application.Abstractions;
+
+public interface IDocumentRepository
+{
+    Task<StoredDocument> GetAsync(Guid documentId, CancellationToken cancellationToken);
+
+    Task<bool> NameExistsAsync(Guid? folderId, string name, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<string>> ListStorageKeysInFoldersAsync(
+        IReadOnlyCollection<Guid> folderIds,
+        CancellationToken cancellationToken);
+
+    Task AddAsync(StoredDocument document, CancellationToken cancellationToken);
+
+    Task UpdateAsync(StoredDocument document, CancellationToken cancellationToken);
+
+    Task RemoveAsync(Guid documentId, CancellationToken cancellationToken);
+}

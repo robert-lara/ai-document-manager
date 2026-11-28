@@ -1,0 +1,87 @@
+.admin {
+  display: grid;
+  gap: 1rem;
+}
+
+.admin__heading h1 {
+  font-size: 1.9rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.admin__heading p {
+  margin: 0.1rem 0 0;
+  color: var(--text-muted);
+}
+
+.panel {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.1rem 1.4rem;
+  overflow: hidden;
+}
+
+.panel h2 {
+  font-size: 1.05rem;
+}
+
+.panel .rows {
+  margin: 0 -1.4rem -1.1rem;
+}
+
+.invite {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.invite .text-input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.invite .invite__role {
+  flex: 0 0 10rem;
+}
+
+.link-box {
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius-small);
+  background: var(--accent-soft);
+}
+
+.link-box p {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+}
+
+.link-box__row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.link-box__row .text-input {
+  min-width: 0;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+}
+
+.row__body {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.role-select {
+  width: auto;
+  padding: 0.3rem 0.8rem;
+}
+
+.is-inactive .row__name {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.banner {
+  margin: 0;
+}

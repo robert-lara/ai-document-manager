@@ -1,0 +1,51 @@
+<section class="search">
+  <h1 class="visually-hidden">Search documents</h1>
+
+  <div class="search__box card">
+    <label class="visually-hidden" for="search-text">Search the text of your documents</label>
+    <input
+      id="search-text"
+      class="search__input"
+      type="search"
+      placeholder="Search inside your documents…"
+      autocomplete="off"
+      autofocus
+      [value]="text()"
+      (input)="onInput($event)"
+    />
+  </div>
+
+  <div aria-live="polite">
+    @switch (status()) {
+      @case (states.Idle) {
+        <p class="muted">Search the contents and names of every PDF, Word, Markdown, text, JSON and CSV file you have uploaded.</p>
+      }
+      @case (states.Loading) {
+        <p class="muted">Searching…</p>
+      }
+      @case (states.Failed) {
+        <p class="banner" role="alert">{{ errorMessage() }}</p>
+      }
+      @case (states.Done) {
+        @if (results().length === 0) {
+          <p class="muted">No documents matched “{{ text().trim() }}”.</p>
+        } @else {
+          <p class="muted">{{ results().length }} {{ results().length === 1 ? 'document' : 'documents' }} found</p>
+        }
+      }
+    }
+  </div>
+
+  <ul class="results">
+    @for (result of results(); track result.documentId) {
+      <li class="result card">
+        <div class="result__head">
+          <span class="kind-badge">{{ result.kind | documentKindLabel }}</span>
+          <a class="result__name" [href]="contentUrl(result.documentId)" [attr.download]="result.name">{{ result.name }}</a>
+        </div>
+        <p class="result__snippet"><app-search-result-snippet [snippet]="result.snippet" /></p>
+        <a class="result__path" routerLink="/library" [queryParams]="{ folder: result.folderId }">{{ result.folderPath }}</a>
+      </li>
+    }
+  </ul>
+</section>

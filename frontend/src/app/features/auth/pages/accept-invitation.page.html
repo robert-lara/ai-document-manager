@@ -1,0 +1,33 @@
+<section class="auth card">
+  <h1>Create your account</h1>
+  <p class="auth__hint">Choose a name and a password to finish your invitation.</p>
+
+  @if (token.length === 0) {
+    <p class="banner" role="alert">This invitation link is incomplete. Ask an administrator for a new one.</p>
+  }
+
+  @if (errorMessage()) {
+    <p class="banner" role="alert">{{ errorMessage() }}</p>
+  }
+
+  <form class="auth__form" (submit)="submit($event)">
+    <label class="field">
+      <span>Your name</span>
+      <input class="text-input" type="text" autocomplete="name" maxlength="100" [value]="displayName()" (input)="updateDisplayName($event)" />
+    </label>
+    <label class="field">
+      <span>Password (at least {{ minimumLength }} characters)</span>
+      <input class="text-input" type="password" autocomplete="new-password" [value]="password()" (input)="updatePassword($event)" />
+    </label>
+    <label class="field">
+      <span>Repeat password</span>
+      <input class="text-input" type="password" autocomplete="new-password" [value]="confirmation()" (input)="updateConfirmation($event)" />
+    </label>
+    @if (passwordProblem()) {
+      <p class="auth__problem">{{ passwordProblem() }}</p>
+    }
+    <button type="submit" class="button button--primary" [disabled]="!canSubmit()">
+      {{ isBusy() ? 'Creating…' : 'Create account' }}
+    </button>
+  </form>
+</section>

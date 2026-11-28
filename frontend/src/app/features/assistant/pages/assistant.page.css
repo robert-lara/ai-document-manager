@@ -1,0 +1,87 @@
+.assistant {
+  display: grid;
+  gap: 1rem;
+}
+
+.assistant__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.assistant__header h1 {
+  font-size: 1.9rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.assistant__thread {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 12rem;
+}
+
+.assistant__intro {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 2.5rem 1.5rem;
+  border-radius: var(--radius);
+  background: linear-gradient(145deg, var(--hero-from), var(--hero-to));
+  box-shadow: var(--shadow);
+  color: #ffffff;
+  text-align: center;
+}
+
+.assistant__orb {
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fffde0, #fff000 55%, #d9cc00);
+  box-shadow: 0 0 0 0.45rem rgb(255 255 255 / 12%);
+}
+
+.assistant__intro p {
+  margin: 0;
+}
+
+.assistant__prompt {
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.assistant__example {
+  max-width: 34rem;
+  color: rgb(255 255 255 / 75%);
+  font-size: 0.95rem;
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.assistant__composer {
+  position: sticky;
+  bottom: 1rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  padding: 0.6rem 0.6rem 0.6rem 1.2rem;
+  border-radius: 999px;
+}
+
+.assistant__composer textarea {
+  flex: 1;
+  padding: 0.5rem 0.6rem;
+  border: none;
+  background: transparent;
+  font: inherit;
+  resize: none;
+}
+
+.assistant__composer textarea:focus-visible {
+  outline: none;
+}

@@ -1,0 +1,65 @@
+<section class="library">
+  <header class="library__heading">
+    <h1>Library</h1>
+    <p>Your documents at a glance</p>
+  </header>
+
+  @if (contents(); as current) {
+    <app-library-stats [documents]="current.documents.length" [folders]="current.folders.length" [totalBytes]="totalBytes()" />
+  }
+
+  <div class="library__path">
+    @if (contents(); as current) {
+      <app-breadcrumbs [crumbs]="current.breadcrumbs" (opened)="openFolder($event)" (itemDropped)="handleDrop($event)" />
+    } @else {
+      <span class="muted">Library</span>
+    }
+  </div>
+
+  <div class="library__tools">
+    <app-upload-zone [(autoOrganise)]="autoOrganise" (filesChosen)="enqueueUploads($event)" />
+    <app-new-folder-form (created)="createFolder($event)" />
+  </div>
+
+  <app-upload-queue [items]="uploads()" (clearFinished)="clearFinishedUploads()" />
+
+  @if (errorMessage()) {
+    <p class="banner" role="alert">{{ errorMessage() }}</p>
+  }
+
+  @if (contents(); as current) {
+    @if (isEmpty()) {
+      <div class="empty card">
+        <h2>This folder is empty</h2>
+        <p>Drop documents above or create a folder to start organising.</p>
+      </div>
+    } @else {
+      <div class="card library__list">
+        <app-folder-list
+          [folders]="current.folders"
+          (opened)="openFolder($event)"
+          (moveRequested)="requestFolderMove($event)"
+          (deleteRequested)="deleteFolder($event)"
+          (itemDropped)="handleDrop($event)"
+        />
+        <app-document-list
+          [documents]="current.documents"
+          (moveRequested)="requestDocumentMove($event)"
+          (deleteRequested)="deleteDocument($event)"
+        />
+      </div>
+    }
+  } @else if (isLoading()) {
+    <p class="muted">Loading…</p>
+  }
+
+  @if (moveRequest(); as request) {
+    <app-move-dialog
+      [item]="request.item"
+      [tree]="request.tree"
+      [currentFolderId]="contents()?.folderId ?? null"
+      (confirmed)="confirmMove($event)"
+      (cancelled)="moveRequest.set(null)"
+    />
+  }
+</section>

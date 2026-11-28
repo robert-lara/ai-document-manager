@@ -1,0 +1,97 @@
+<section class="admin">
+  <header class="admin__heading">
+    <h1>Admin</h1>
+    <p>Invite people and manage who can do what</p>
+  </header>
+
+  <app-admin-tabs />
+
+  @if (errorMessage()) {
+    <p class="banner" role="alert">{{ errorMessage() }}</p>
+  }
+
+  <div class="card panel">
+    <h2>Invite someone</h2>
+    <form class="invite" (submit)="invite($event)">
+      <label class="visually-hidden" for="invite-email">Email address</label>
+      <input
+        id="invite-email"
+        class="text-input"
+        type="email"
+        placeholder="name@company.com"
+        autocomplete="off"
+        [value]="inviteEmail()"
+        (input)="updateInviteEmail($event)"
+      />
+      <label class="visually-hidden" for="invite-role">Role</label>
+      <select id="invite-role" class="text-input invite__role" (change)="updateInviteRole($event)">
+        @for (role of invitableRoles(); track role) {
+          <option [value]="role" [selected]="role === inviteRole()">{{ role | roleLabel }}</option>
+        }
+      </select>
+      <button type="submit" class="button button--primary" [disabled]="!canInvite()">Create invite link</button>
+    </form>
+
+    @if (createdLink(); as created) {
+      <div class="link-box">
+        <p>Send this one-time link to <strong>{{ created.email }}</strong>. It works for 7 days and is shown only now.</p>
+        <div class="link-box__row">
+          <input class="text-input" type="text" readonly [value]="created.link" aria-label="Invitation link" />
+          <button type="button" class="button" (click)="copyLink(created.link)">{{ copied() ? 'Copied' : 'Copy' }}</button>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (invitations().length > 0) {
+    <div class="card panel">
+      <h2>Pending invitations</h2>
+      <ul class="rows">
+        @for (invitation of invitations(); track invitation.id) {
+          <li class="row">
+            <span class="row__name">{{ invitation.email }}</span>
+            <span class="kind-badge">{{ invitation.role | roleLabel }}</span>
+            <span class="row__meta">expires {{ invitation.expiresAtUtc | date: 'mediumDate' }}</span>
+            <div class="row__actions">
+              <button type="button" class="button button--small button--danger" (click)="revoke(invitation)">Revoke</button>
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  <div class="card panel">
+    <h2>People</h2>
+    <ul class="rows">
+      @for (user of users(); track user.id) {
+        <li class="row" [class.is-inactive]="!user.isActive">
+          <span class="row__body">
+            <span class="row__name">{{ user.displayName }}</span>
+            <span class="row__meta">{{ user.email }}</span>
+          </span>
+          @if (auth.isSystemAdmin() && !isSelf(user)) {
+            <select class="text-input role-select" [attr.aria-label]="'Role for ' + user.email" (change)="changeRole(user, $event)">
+              @for (role of allRoles; track role) {
+                <option [value]="role" [selected]="role === user.role">{{ role | roleLabel }}</option>
+              }
+            </select>
+            <div class="row__actions">
+              <button type="button" class="button button--small" (click)="toggleActive(user)">
+                {{ user.isActive ? 'Deactivate' : 'Reactivate' }}
+              </button>
+            </div>
+          } @else {
+            <span class="kind-badge">{{ user.role | roleLabel }}</span>
+            @if (isSelf(user)) {
+              <span class="row__meta">you</span>
+            }
+          }
+          @if (!user.isActive) {
+            <span class="row__meta">deactivated</span>
+          }
+        </li>
+      }
+    </ul>
+  </div>
+</section>

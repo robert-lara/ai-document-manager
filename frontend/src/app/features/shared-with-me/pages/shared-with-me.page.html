@@ -1,0 +1,52 @@
+<section class="shared">
+  <header class="shared__heading">
+    <h1>Shared with me</h1>
+    <p>Documents other people have given you access to</p>
+  </header>
+
+  @if (errorMessage()) {
+    <p class="banner" role="alert">{{ errorMessage() }}</p>
+  }
+
+  @if (isLoading()) {
+    <p class="muted">Loading…</p>
+  } @else if (documents().length === 0) {
+    <div class="card empty">
+      <h2>Nothing shared with you yet</h2>
+      <p>When a system admin gives you access to a document it will show up here.</p>
+    </div>
+  } @else {
+    <div class="card list">
+      <ul class="rows">
+        @for (document of documents(); track document.id) {
+          <li class="row">
+            <div class="row__body">
+              @if (document.canRead) {
+                <a class="row__main" [href]="contentUrl(document.id)" [attr.download]="document.name">
+                  <span class="kind-badge">{{ document.kind | documentKindLabel }}</span>
+                  <span class="row__name">{{ document.name }}</span>
+                </a>
+                @if (document.summary) {
+                  <p class="row__summary">{{ document.summary }}</p>
+                }
+              } @else {
+                <span class="row__main">
+                  <span class="kind-badge">{{ document.kind | documentKindLabel }}</span>
+                  <span class="row__name">{{ document.name }}</span>
+                </span>
+                <p class="row__summary">You can see this document exists but cannot open it.</p>
+              }
+            </div>
+            <span class="row__meta">from {{ document.ownerEmail }}</span>
+            <span class="row__meta">{{ document.sizeInBytes | fileSize }} · {{ document.uploadedAtUtc | date: 'mediumDate' }}</span>
+            @if (document.canDelete) {
+              <div class="row__actions">
+                <button type="button" class="button button--small button--danger" (click)="delete(document)">Delete</button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</section>

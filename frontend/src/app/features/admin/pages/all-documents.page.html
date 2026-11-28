@@ -1,0 +1,45 @@
+<section class="admin">
+  <header class="admin__heading">
+    <h1>Admin</h1>
+    <p>Every document in the system</p>
+  </header>
+
+  <app-admin-tabs />
+
+  @if (errorMessage()) {
+    <p class="banner" role="alert">{{ errorMessage() }}</p>
+  }
+
+  @if (isLoading()) {
+    <p class="muted">Loading…</p>
+  } @else if (documents().length === 0) {
+    <div class="card empty">
+      <h2>No documents yet</h2>
+      <p>Documents anyone uploads will appear here.</p>
+    </div>
+  } @else {
+    <div class="card list">
+      <ul class="rows">
+        @for (document of documents(); track document.id) {
+          <li class="row">
+            <a class="row__main" [href]="contentUrl(document.id)" [attr.download]="document.name">
+              <span class="kind-badge">{{ document.kind | documentKindLabel }}</span>
+              <span class="row__name">{{ document.name }}</span>
+            </a>
+            <span class="row__meta">{{ document.ownerEmail }}</span>
+            <span class="row__meta">{{ document.sizeInBytes | fileSize }} · {{ document.uploadedAtUtc | date: 'mediumDate' }}</span>
+            @if (auth.isSystemAdmin()) {
+              <div class="row__actions">
+                <button type="button" class="button button--small" (click)="editing.set(document)">Permissions</button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (editing(); as document) {
+    <app-permissions-dialog [document]="document" (closed)="editing.set(null)" />
+  }
+</section>

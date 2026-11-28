@@ -1,0 +1,17 @@
+services:
+  docuvault:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      Bootstrap__Email: ${BOOTSTRAP_EMAIL:?Set BOOTSTRAP_EMAIL in .env}
+      Bootstrap__Password: ${BOOTSTRAP_PASSWORD:?Set BOOTSTRAP_PASSWORD in .env}
+      Bootstrap__DisplayName: ${BOOTSTRAP_DISPLAY_NAME:-System Admin}
+      Anthropic__ApiKey: ${ANTHROPIC_API_KEY:-}
+      AllowedHosts: ${ALLOWED_HOSTS:-*}
+      Security__RequireSecureCookies: ${REQUIRE_SECURE_COOKIES:-false}
+    volumes:
+      - docuvault-data:/data
+
+volumes:
+  docuvault-data:

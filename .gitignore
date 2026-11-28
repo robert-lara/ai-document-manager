@@ -1,0 +1,13 @@
+.env
+.env.*
+App_Data/
+bin/
+obj/
+.vs/
+.idea/
+.DS_Store
+*.user
+*.db
+*.db-shm
+*.db-wal
+node_modules/
