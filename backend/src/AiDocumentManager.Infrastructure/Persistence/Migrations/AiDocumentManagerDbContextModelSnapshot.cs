@@ -130,7 +130,9 @@ namespace AiDocumentManager.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("FolderId");
 
-                    b.HasIndex("OwnerId");
+                    b.HasIndex("Name", "Id");
+
+                    b.HasIndex("OwnerId", "FolderId", "Name", "Id");
 
                     b.ToTable("Documents", (string)null);
                 });

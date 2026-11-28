@@ -6,6 +6,7 @@ import { documentContentUrl } from '../../../common/document-content-url.util';
 import { DocumentKindLabelPipe } from '../../../common/document-kind-label.pipe';
 import { FileSizePipe } from '../../../common/file-size.pipe';
 import { PagedList } from '../../../common/paged-list.model';
+import { PagePosition } from '../../../common/page-position.model';
 import { PagerComponent } from '../../../common/pager.component';
 import { AdminTabsComponent } from '../components/admin-tabs.component';
 import { PermissionsDialogComponent } from '../components/permissions-dialog.component';
@@ -29,12 +30,12 @@ export class AllDocumentsPage {
   protected readonly contentUrl = documentContentUrl;
 
   constructor() {
-    this.load(1);
+    this.load({});
   }
 
-  protected load(page: number): void {
+  protected load(position: PagePosition): void {
     this.isLoading.set(true);
-    this.api.listAllDocuments(page).subscribe({
+    this.api.listAllDocuments(position).subscribe({
       next: (documents) => {
         this.documents.set(documents);
         this.isLoading.set(false);

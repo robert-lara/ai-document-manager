@@ -49,7 +49,7 @@
           </li>
         }
       </ul>
-      <app-pager [page]="documents()!.page" [pageSize]="documents()!.pageSize" [totalCount]="documents()!.totalCount" (pageChange)="goToPage($event)" />
+      <app-pager [list]="documents()!" (moved)="goTo($event)" />
     </div>
   }
 </section>

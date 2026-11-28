@@ -4,6 +4,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EMPTY, Observable, Subject, catchError, concatMap, distinctUntilChanged, map, startWith, switchMap, tap } from 'rxjs';
 import { describeApiError } from '../../../common/api-error-message.util';
+import { PagePosition } from '../../../common/page-position.model';
 import { PagerComponent } from '../../../common/pager.component';
 import { BreadcrumbsComponent } from '../components/breadcrumbs.component';
 import { DocumentListComponent } from '../components/document-list.component';
@@ -54,7 +55,7 @@ export class LibraryPage {
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly refreshRequests = new Subject<void>();
-  private readonly pageRequests = new Subject<number>();
+  private readonly pageRequests = new Subject<PagePosition>();
   private readonly uploadRequests = new Subject<UploadRequest>();
   private nextUploadId = 1;
 
@@ -84,8 +85,8 @@ export class LibraryPage {
     void this.router.navigate([], { queryParams: { [FOLDER_QUERY_PARAMETER]: folderId } });
   }
 
-  protected goToPage(page: number): void {
-    this.pageRequests.next(page);
+  protected goTo(position: PagePosition): void {
+    this.pageRequests.next(position);
   }
 
   protected createFolder(name: string): void {
@@ -188,19 +189,22 @@ export class LibraryPage {
       .pipe(
         switchMap((folderId) =>
           this.pageRequests.pipe(
-            startWith(1),
-            switchMap((page) => this.refreshRequests.pipe(startWith(undefined), map(() => ({ folderId, page })))),
+            startWith<PagePosition>({}),
+            switchMap((position) => this.refreshRequests.pipe(startWith(undefined), map(() => ({ folderId, position })))),
           ),
         ),
         tap(() => this.isLoading.set(true)),
-        switchMap(({ folderId, page }) =>
-          this.folderApi.getContents(folderId, page).pipe(catchError((error) => this.handleLoadFailure(error))),
+        switchMap(({ folderId, position }) =>
+          this.folderApi.getContents(folderId, position).pipe(
+            map((contents) => ({ contents, position })),
+            catchError((error) => this.handleLoadFailure(error)),
+          ),
         ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((contents) => {
-        if (contents.documents.items.length === 0 && contents.documents.page > 1) {
-          this.goToPage(contents.documents.page - 1);
+      .subscribe(({ contents, position }) => {
+        if (contents.documents.items.length === 0 && (position.after || position.before)) {
+          this.goTo({});
           return;
         }
 

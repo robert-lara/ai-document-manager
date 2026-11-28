@@ -4,8 +4,8 @@ namespace AiDocumentManager.Api.Endpoints;
 
 internal static class PageRequests
 {
-    public static PageRequest From(int? page, int? pageSize)
+    public static PageRequest From(string? after, string? before, int? pageSize)
     {
-        return new PageRequest(page ?? 1, pageSize ?? PageRequest.DefaultPageSize);
+        return new PageRequest(after, before, pageSize ?? PageRequest.DefaultPageSize);
     }
 }

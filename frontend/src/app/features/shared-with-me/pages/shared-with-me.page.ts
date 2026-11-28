@@ -5,6 +5,7 @@ import { documentContentUrl } from '../../../common/document-content-url.util';
 import { DocumentKindLabelPipe } from '../../../common/document-kind-label.pipe';
 import { FileSizePipe } from '../../../common/file-size.pipe';
 import { PagedList } from '../../../common/paged-list.model';
+import { PagePosition } from '../../../common/page-position.model';
 import { PagerComponent } from '../../../common/pager.component';
 import { SharedDocument } from '../models/shared-document.model';
 import { SharedDocumentApiService } from '../services/shared-document-api.service';
@@ -19,7 +20,7 @@ export class SharedWithMePage {
   private readonly api = inject(SharedDocumentApiService);
 
   protected readonly documents = signal<PagedList<SharedDocument> | null>(null);
-  private page = 1;
+  private position: PagePosition = {};
   protected readonly errorMessage = signal('');
   protected readonly isLoading = signal(true);
   protected readonly contentUrl = documentContentUrl;
@@ -28,8 +29,8 @@ export class SharedWithMePage {
     this.reload();
   }
 
-  protected goToPage(page: number): void {
-    this.page = page;
+  protected goTo(position: PagePosition): void {
+    this.position = position;
     this.reload();
   }
 
@@ -46,10 +47,10 @@ export class SharedWithMePage {
   }
 
   private reload(): void {
-    this.api.list(this.page).subscribe({
+    this.api.list(this.position).subscribe({
       next: (documents) => {
-        if (documents.items.length === 0 && this.page > 1) {
-          this.goToPage(this.page - 1);
+        if (documents.items.length === 0 && (this.position.after || this.position.before)) {
+          this.goTo({});
           return;
         }
 

@@ -47,23 +47,25 @@ internal static class DocumentEndpoints
     }
 
     private static async Task<IResult> ListSharedAsync(
-        int? page,
+        string? after,
+        string? before,
         int? pageSize,
         IQueryHandler<ListSharedDocumentsQuery, PagedList<SharedDocumentDto>> handler,
         CancellationToken cancellationToken)
     {
-        var query = new ListSharedDocumentsQuery(PageRequests.From(page, pageSize));
+        var query = new ListSharedDocumentsQuery(PageRequests.From(after, before, pageSize));
 
         return Results.Ok(await handler.HandleAsync(query, cancellationToken));
     }
 
     private static async Task<IResult> ListAllAsync(
-        int? page,
+        string? after,
+        string? before,
         int? pageSize,
         IQueryHandler<ListAllDocumentsQuery, PagedList<AdminDocumentDto>> handler,
         CancellationToken cancellationToken)
     {
-        var query = new ListAllDocumentsQuery(PageRequests.From(page, pageSize));
+        var query = new ListAllDocumentsQuery(PageRequests.From(after, before, pageSize));
 
         return Results.Ok(await handler.HandleAsync(query, cancellationToken));
     }
