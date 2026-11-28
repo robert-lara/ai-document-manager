@@ -16,7 +16,9 @@ internal sealed class DisabledInvitationEmailSender : IInvitationEmailSender
 
     public Task<bool> SendAsync(string toEmail, string token, DateTime expiresAtUtc, CancellationToken cancellationToken)
     {
-        _logger.LogWarning("SendGrid is not configured, so no invitation email was sent. Invitation link: {Link}", InvitationLink.Build(_baseUrl.Value, token));
+        var link = InvitationLink.Build(_baseUrl.Value, token).Replace("\r", string.Empty).Replace("\n", string.Empty);
+
+        _logger.LogWarning("SendGrid is not configured, so no invitation email was sent. Invitation link: {Link}", link);
 
         return Task.FromResult(false);
     }
