@@ -4,24 +4,32 @@ import { describeApiError } from '../../../common/api-error-message.util';
 import { documentContentUrl } from '../../../common/document-content-url.util';
 import { DocumentKindLabelPipe } from '../../../common/document-kind-label.pipe';
 import { FileSizePipe } from '../../../common/file-size.pipe';
+import { PagedList } from '../../../common/paged-list.model';
+import { PagerComponent } from '../../../common/pager.component';
 import { SharedDocument } from '../models/shared-document.model';
 import { SharedDocumentApiService } from '../services/shared-document-api.service';
 
 @Component({
   selector: 'app-shared-with-me-page',
-  imports: [DatePipe, DocumentKindLabelPipe, FileSizePipe],
+  imports: [DatePipe, DocumentKindLabelPipe, FileSizePipe, PagerComponent],
   templateUrl: './shared-with-me.page.html',
   styleUrl: './shared-with-me.page.css',
 })
 export class SharedWithMePage {
   private readonly api = inject(SharedDocumentApiService);
 
-  protected readonly documents = signal<SharedDocument[]>([]);
+  protected readonly documents = signal<PagedList<SharedDocument> | null>(null);
+  private page = 1;
   protected readonly errorMessage = signal('');
   protected readonly isLoading = signal(true);
   protected readonly contentUrl = documentContentUrl;
 
   constructor() {
+    this.reload();
+  }
+
+  protected goToPage(page: number): void {
+    this.page = page;
     this.reload();
   }
 
@@ -38,8 +46,13 @@ export class SharedWithMePage {
   }
 
   private reload(): void {
-    this.api.list().subscribe({
+    this.api.list(this.page).subscribe({
       next: (documents) => {
+        if (documents.items.length === 0 && this.page > 1) {
+          this.goToPage(this.page - 1);
+          return;
+        }
+
         this.documents.set(documents);
         this.isLoading.set(false);
       },

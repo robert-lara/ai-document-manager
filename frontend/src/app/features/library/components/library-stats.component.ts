@@ -29,7 +29,7 @@ const MINIMUM_SEGMENT_PERCENT = 6;
       <article class="stat card">
         <p class="stat__label">Size here</p>
         <p class="stat__value stat__value--text">{{ totalBytes() | fileSize }}</p>
-        <p class="stat__hint">across the documents shown</p>
+        <p class="stat__hint">in this folder</p>
       </article>
     </section>
   `,

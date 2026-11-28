@@ -5,7 +5,7 @@
   </header>
 
   @if (contents(); as current) {
-    <app-library-stats [documents]="current.documents.length" [folders]="current.folders.length" [totalBytes]="totalBytes()" />
+    <app-library-stats [documents]="current.documents.totalCount" [folders]="current.folders.length" [totalBytes]="current.totalSizeInBytes" />
   }
 
   <div class="library__path">
@@ -43,9 +43,15 @@
           (itemDropped)="handleDrop($event)"
         />
         <app-document-list
-          [documents]="current.documents"
+          [documents]="current.documents.items"
           (moveRequested)="requestDocumentMove($event)"
           (deleteRequested)="deleteDocument($event)"
+        />
+        <app-pager
+          [page]="current.documents.page"
+          [pageSize]="current.documents.pageSize"
+          [totalCount]="current.documents.totalCount"
+          (pageChange)="goToPage($event)"
         />
       </div>
     }

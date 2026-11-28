@@ -23,8 +23,9 @@ public sealed class GetFolderContentsQueryHandler : IQueryHandler<GetFolderConte
             .Where(node => node.ParentFolderId == query.FolderId)
             .OrderBy(node => node.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        var documents = await _documents.ListInFolderAsync(query.FolderId, cancellationToken);
+        var documents = await _documents.ListInFolderAsync(query.FolderId, query.Page, cancellationToken);
+        var totalSize = await _documents.TotalSizeInFolderAsync(query.FolderId, cancellationToken);
 
-        return new FolderContentsDto(query.FolderId, breadcrumbs, subfolders, documents);
+        return new FolderContentsDto(query.FolderId, breadcrumbs, subfolders, documents, totalSize);
     }
 }
