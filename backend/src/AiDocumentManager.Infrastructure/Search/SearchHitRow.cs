@@ -14,5 +14,9 @@ internal sealed class SearchHitRow
 
     public string Snippet { get; init; } = string.Empty;
 
+    public bool HasTextBefore { get; init; }
+
+    public bool HasTextAfter { get; init; }
+
     public double Rank { get; init; }
 }
