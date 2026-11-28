@@ -8,4 +8,5 @@ public sealed record UserSummary(
     string DisplayName,
     UserRole Role,
     bool IsActive,
+    bool TwoFactorEnabled,
     DateTime CreatedAtUtc);

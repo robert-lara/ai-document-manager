@@ -49,6 +49,18 @@ public sealed class ApiSession
         return _client.PostAsync("/api/documents", form);
     }
 
+    public Task<HttpResponseMessage> UploadIntoAsync(Guid folderId, string fileName, string text)
+    {
+        var form = new MultipartFormDataContent
+        {
+            { new StringContent(text), "file", fileName },
+            { new StringContent(folderId.ToString()), "folderId" },
+            { new StringContent("InChosenFolder"), "placement" }
+        };
+
+        return _client.PostAsync("/api/documents", form);
+    }
+
     public static async Task<JsonElement> JsonOf(HttpResponseMessage response)
     {
         return await response.Content.ReadFromJsonAsync<JsonElement>();

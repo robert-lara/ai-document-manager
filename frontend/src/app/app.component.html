@@ -1,7 +1,7 @@
 <header class="app-header">
   <div class="app-header__inner">
     <a class="brand" routerLink="/library">
-      <span class="brand__mark" aria-hidden="true">D</span>
+      <span class="brand__mark" aria-hidden="true">A</span>
       <span class="brand__name">AI Document Manager</span>
     </a>
     @if (auth.currentUser(); as user) {
@@ -16,6 +16,7 @@
       </nav>
       <div class="account">
         <span class="account__name">{{ user.displayName }}</span>
+        <a class="account__link" routerLink="/account/security" routerLinkActive="is-active">Security</a>
         <span class="account__role">{{ user.role | roleLabel }}</span>
         <button type="button" class="button button--small" (click)="signOut()">Sign out</button>
       </div>

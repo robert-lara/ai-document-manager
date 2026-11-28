@@ -1,0 +1,75 @@
+<section class="security">
+  <header class="security__heading">
+    <h1>Security</h1>
+    <p>Protect your account with a second sign-in step</p>
+  </header>
+
+  @if (errorMessage()) {
+    <p class="banner" role="alert">{{ errorMessage() }}</p>
+  }
+
+  @if (recoveryCodes(); as codes) {
+    <div class="card panel">
+      <h2>Your recovery codes</h2>
+      <p><strong>Save these codes somewhere safe. Each one works once.</strong></p>
+      <ul class="codes">
+        @for (code of codes; track code) {
+          <li>{{ code }}</li>
+        }
+      </ul>
+      <div class="actions">
+        <button type="button" class="button" (click)="copyCodes(codes)">{{ copied() ? 'Copied' : 'Copy' }}</button>
+        <button type="button" class="button button--primary" (click)="recoveryCodes.set(null)">I saved them</button>
+      </div>
+    </div>
+  } @else if (status(); as current) {
+    @if (current.enabled) {
+      <div class="card panel">
+        <h2>Two-factor sign-in is on</h2>
+        <p class="muted">Recovery codes left: {{ current.recoveryCodesLeft }}</p>
+        <div class="actions">
+          <button type="button" class="button" [disabled]="isBusy()" (click)="newCodes()">Get new recovery codes</button>
+          <button type="button" class="button button--danger" [disabled]="isBusy()" (click)="turnOff()">
+            Turn off two-factor sign-in
+          </button>
+        </div>
+      </div>
+    } @else if (setup(); as pending) {
+      <div class="card panel">
+        <h2>Set up two-factor sign-in</h2>
+        <p class="muted">Scan this code with an authenticator app.</p>
+        @if (qrCode()) {
+          <img class="qr" [src]="qrCode()" alt="QR code to add this account to your authenticator app" />
+        }
+        <p class="muted">Can't scan? Enter this key in your authenticator app</p>
+        <p class="key">{{ pending.sharedKey }}</p>
+        <form class="code-form" (submit)="enable($event)">
+          <label class="visually-hidden" for="two-factor-code">6-digit code</label>
+          <input
+            id="two-factor-code"
+            class="text-input"
+            type="text"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="6"
+            placeholder="6-digit code"
+            [value]="code()"
+            (input)="updateCode($event)"
+          />
+          <button type="submit" class="button button--primary" [disabled]="!canEnable()">Turn on</button>
+          <button type="button" class="button" (click)="setup.set(null)">Cancel</button>
+        </form>
+      </div>
+    } @else {
+      <div class="card panel">
+        <h2>Two-factor sign-in is off</h2>
+        <p class="muted">You will be asked for a code from an authenticator app each time you sign in.</p>
+        <div class="actions">
+          <button type="button" class="button button--primary" [disabled]="isBusy()" (click)="startSetup()">
+            Turn on two-factor sign-in
+          </button>
+        </div>
+      </div>
+    }
+  }
+</section>

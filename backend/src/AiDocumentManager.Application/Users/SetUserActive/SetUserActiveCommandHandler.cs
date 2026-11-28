@@ -39,7 +39,7 @@ public sealed class SetUserActiveCommandHandler : ICommandHandler<SetUserActiveC
         else
         {
             (await _users.SetLockoutEnabledAsync(user, true)).ThrowIfFailed();
-            (await _users.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue)).ThrowIfFailed();
+            (await _users.SetLockoutEndDateAsync(user, UserLockout.DeactivatedUntil)).ThrowIfFailed();
         }
 
         (await _users.UpdateSecurityStampAsync(user)).ThrowIfFailed();

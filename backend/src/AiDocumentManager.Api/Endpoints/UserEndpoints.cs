@@ -8,6 +8,7 @@ using AiDocumentManager.Application.Users;
 using AiDocumentManager.Application.Users.ChangeUserRole;
 using AiDocumentManager.Application.Users.ListUsers;
 using AiDocumentManager.Application.Users.SetUserActive;
+using AiDocumentManager.Application.Users.TwoFactor.ResetUserTwoFactor;
 
 namespace AiDocumentManager.Api.Endpoints;
 
@@ -20,6 +21,7 @@ internal static class UserEndpoints
         users.MapGet("/", ListUsersAsync);
         users.MapPut("/{userId:guid}/role", ChangeRoleAsync);
         users.MapPut("/{userId:guid}/active", SetActiveAsync);
+        users.MapPost("/{userId:guid}/two-factor/reset", ResetTwoFactorAsync);
 
         var invitations = routes.MapGroup("/api/invitations");
 
@@ -44,6 +46,16 @@ internal static class UserEndpoints
         CancellationToken cancellationToken)
     {
         await handler.HandleAsync(new ChangeUserRoleCommand(userId, request.Role), cancellationToken);
+
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> ResetTwoFactorAsync(
+        Guid userId,
+        ICommandHandler<ResetUserTwoFactorCommand, Unit> handler,
+        CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(new ResetUserTwoFactorCommand(userId), cancellationToken);
 
         return Results.NoContent();
     }

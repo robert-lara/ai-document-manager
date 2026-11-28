@@ -1,11 +1,40 @@
 <section class="auth card">
   <h1>Sign in</h1>
-  <p class="auth__hint">Use the account you were invited with.</p>
+  @if (needsCode()) {
+    <p class="auth__hint">
+      {{ useRecovery() ? 'Enter one of your recovery codes.' : 'Enter the 6-digit code from your authenticator app.' }}
+    </p>
+  } @else {
+    <p class="auth__hint">Use the account you were invited with.</p>
+  }
 
   @if (errorMessage()) {
     <p class="banner" role="alert">{{ errorMessage() }}</p>
   }
 
+  @if (needsCode()) {
+  <form class="auth__form" (submit)="submitCode($event)">
+    <label class="field">
+      <span>{{ useRecovery() ? 'Recovery code' : '6-digit code' }}</span>
+      <input
+        class="text-input"
+        type="text"
+        autocomplete="one-time-code"
+        [attr.inputmode]="useRecovery() ? null : 'numeric'"
+        [value]="code()"
+        (input)="updateCode($event)"
+      />
+    </label>
+    <button type="submit" class="button button--primary" [disabled]="!canSubmitCode()">
+      {{ isBusy() ? 'Signing in…' : 'Sign in' }}
+    </button>
+    <div class="auth__links">
+      <button type="button" class="link-button" (click)="toggleRecovery()">
+        {{ useRecovery() ? 'Use the authenticator app instead' : 'Use a recovery code instead' }}
+      </button>
+    </div>
+  </form>
+  } @else {
   <form class="auth__form" (submit)="submit($event)">
     <label class="field">
       <span>Email</span>
@@ -24,5 +53,9 @@
     <button type="submit" class="button button--primary" [disabled]="!canSubmit()">
       {{ isBusy() ? 'Signing in…' : 'Sign in' }}
     </button>
+    <div class="auth__links">
+      <a routerLink="/auth/forgot-password">Forgot password?</a>
+    </div>
   </form>
+  }
 </section>

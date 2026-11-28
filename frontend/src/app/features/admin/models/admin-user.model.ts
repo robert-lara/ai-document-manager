@@ -6,5 +6,6 @@ export interface AdminUser {
   displayName: string;
   role: UserRole;
   isActive: boolean;
+  twoFactorEnabled: boolean;
   createdAtUtc: string;
 }

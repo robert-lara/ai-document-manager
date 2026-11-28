@@ -8,12 +8,10 @@ namespace AiDocumentManager.Infrastructure.Persistence;
 internal sealed class UserDirectory : IUserDirectory
 {
     private readonly AiDocumentManagerDbContext _context;
-    private readonly TimeProvider _clock;
 
-    public UserDirectory(AiDocumentManagerDbContext context, TimeProvider clock)
+    public UserDirectory(AiDocumentManagerDbContext context)
     {
         _context = context;
-        _clock = clock;
     }
 
     public async Task<IReadOnlyList<UserSummary>> ListAsync(CancellationToken cancellationToken)
@@ -39,20 +37,19 @@ internal sealed class UserDirectory : IUserDirectory
                where userId == null || user.Id == userId
                join link in _context.UserRoles on user.Id equals link.UserId
                join role in _context.Roles on link.RoleId equals role.Id
-               select new UserRow(user.Id, user.Email!, user.DisplayName, role.Name!, user.LockoutEnd, user.CreatedAtUtc);
+               select new UserRow(user.Id, user.Email!, user.DisplayName, role.Name!, user.LockoutEnd, user.TwoFactorEnabled, user.CreatedAtUtc);
     }
 
-    private List<UserSummary> ToSummaries(IEnumerable<UserRow> rows)
+    private static List<UserSummary> ToSummaries(IEnumerable<UserRow> rows)
     {
-        var now = _clock.GetUtcNow();
-
         return rows
             .Select(row => new UserSummary(
                 row.Id,
                 row.Email,
                 row.DisplayName,
                 Enum.Parse<UserRole>(row.RoleName),
-                row.LockoutEnd is null || row.LockoutEnd <= now,
+                !UserLockout.IsDeactivated(row.LockoutEnd),
+                row.TwoFactorEnabled,
                 row.CreatedAtUtc))
             .ToList();
     }
@@ -63,5 +60,6 @@ internal sealed class UserDirectory : IUserDirectory
         string DisplayName,
         string RoleName,
         DateTimeOffset? LockoutEnd,
+        bool TwoFactorEnabled,
         DateTime CreatedAtUtc);
 }

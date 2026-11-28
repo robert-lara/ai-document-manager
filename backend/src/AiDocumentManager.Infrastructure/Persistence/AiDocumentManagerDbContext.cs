@@ -1,3 +1,4 @@
+using AiDocumentManager.Domain.Audit;
 using AiDocumentManager.Domain.Documents;
 using AiDocumentManager.Domain.Folders;
 using AiDocumentManager.Domain.Users;
@@ -21,6 +22,8 @@ public sealed class AiDocumentManagerDbContext : IdentityDbContext<AppUser, Iden
     public DbSet<Invitation> Invitations => Set<Invitation>();
 
     public DbSet<DocumentGrant> DocumentGrants => Set<DocumentGrant>();
+
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -21,6 +21,8 @@ public sealed class AiDocumentManagerFactory : WebApplicationFactory<Program>
 
     public CapturingInvitationEmailSender Invitations { get; } = new();
 
+    public CapturingPasswordResetEmailSender PasswordResets { get; } = new();
+
     public string Suffix => _suffix;
 
     public string KeysDirectory => Path.Combine(Path.GetTempPath(), $"ai-document-manager-keys-{_suffix}");
@@ -29,7 +31,11 @@ public sealed class AiDocumentManagerFactory : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.ConfigureTestServices(services => services.AddSingleton<IInvitationEmailSender>(Invitations));
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<IInvitationEmailSender>(Invitations);
+            services.AddSingleton<IPasswordResetEmailSender>(PasswordResets);
+        });
         builder.UseSetting("DataProtection:KeysDirectory", KeysDirectory);
         builder.UseSetting("Database:ConnectionString", $"{TestEnvironment.SqlServer};Database=ai_document_manager_{_suffix}");
         builder.UseSetting("FileStorage:ConnectionString", TestEnvironment.Blob);

@@ -8,6 +8,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
     <nav class="tabs" aria-label="Admin sections">
       <a routerLink="/admin/users" routerLinkActive="is-active">People</a>
       <a routerLink="/admin/documents" routerLinkActive="is-active">All documents</a>
+      <a routerLink="/admin/activity" routerLinkActive="is-active">Activity</a>
     </nav>
   `,
   styles: `

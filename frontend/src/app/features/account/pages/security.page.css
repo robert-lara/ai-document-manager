@@ -1,0 +1,76 @@
+.security {
+  display: grid;
+  gap: 1rem;
+}
+
+.security__heading h1 {
+  font-size: 1.9rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.security__heading p {
+  margin: 0.1rem 0 0;
+  color: var(--text-muted);
+}
+
+.panel {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.1rem 1.4rem;
+}
+
+.panel h2 {
+  font-size: 1.05rem;
+}
+
+.panel p {
+  margin: 0;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.qr {
+  width: 12rem;
+  height: 12rem;
+}
+
+.key {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  word-break: break-all;
+}
+
+.code-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.code-form .text-input {
+  flex: 0 1 12rem;
+  min-width: 0;
+}
+
+.codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius-small);
+  background: var(--accent-soft);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  list-style: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.banner {
+  margin: 0;
+}
