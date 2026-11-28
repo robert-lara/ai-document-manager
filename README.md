@@ -1,10 +1,65 @@
-# DocuVault
+# AI Document Manager
 
 Upload, organise and full-text search documents (PDF, DOC, DOCX, MD, TXT, JSON, CSV), and ask an AI assistant questions about them. Documents are never edited.
 
-- Angular front end, .NET 10 Web API, SQLite full-text search (FTS5).
+- Angular front end and .NET 10 Web API in one Docker image, published as `ghcr.io/robert-lara/ai-document-manager`.
+- You bring three services: an Azure SQL (or SQL Server) database, an Azure Blob Storage account and a SendGrid account. Documents go in Blob Storage, everything else in the database.
+- Settings are environment variables. Nothing secret is written inside the container.
 - Claude (through the Microsoft Agent Framework) answers questions with cited sources, summarises uploads, files them into folders and reads scanned PDFs. All of it is optional: without an Anthropic API key the app still stores and searches documents.
-- Sign-in, invitations and per-document permissions are built in.
+- Sign-in uses ASP.NET Core Identity, with email verification, invitations and per-document permissions.
+
+## Deploy to Azure
+
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Frobert-lara%2Fai-document-manager%2Fmain%2Fdeploy%2Fazure%2Fazuredeploy.json)
+
+You need an Azure account, and your SQL database, Blob Storage account and SendGrid account already made.
+
+1. Click the "Deploy to Azure" button above.
+2. Sign in to Azure in the browser if it asks.
+3. Pick your subscription.
+4. For the resource group, click "Create new" and type a name like `ai-document-manager`.
+5. Pick a region near you.
+6. Paste your database connection string.
+7. Paste your Blob Storage connection string.
+8. Paste your SendGrid API key.
+9. Type your SendGrid sender email.
+10. Type your own email as the admin email.
+11. Click "Review + create", then "Create".
+12. Wait a few minutes until Azure says the deployment is complete.
+13. Open your email, click the invitation link and choose your password.
+
+To find the app's address later, open the resource group in the Azure portal, click the container app and copy the "Application Url".
+
+Azure creates only two things: the container app and the Container Apps environment it runs in. When Azure restarts or updates the app, everyone has to sign in again. Your documents and accounts are not affected.
+
+## Run it with Docker Compose
+
+You need Docker, a SQL database, a Blob Storage account and a SendGrid account with a verified sender address. Create those first: this app only connects to them.
+
+1. On this GitHub page, click Code → Download ZIP and unzip it. You only need `docker-compose.yml`, `Caddyfile` and `.env.example`.
+2. Copy `.env.example` to `.env`.
+3. Fill in these values in `.env`:
+   - `DATABASE_CONNECTION_STRING`: your SQL Server or Azure SQL connection string.
+   - `BLOB_CONNECTION_STRING`: your Azure Blob Storage connection string.
+   - `SENDGRID_API_KEY` and `SENDGRID_FROM_EMAIL`: your SendGrid key and verified sender address.
+   - `ADMIN_EMAIL`: your own email address. You become the System Admin.
+   - `DOMAIN`: the address people will use, for example `docs.example.com`. Leave `localhost` to try it on your own computer.
+4. Start it. Docker downloads the published image, so nothing is built on your computer:
+   ```bash
+   docker compose up -d
+   ```
+5. Open your email and find the invitation from AI Document Manager.
+6. Click the link, then choose your name and password. You are now signed in as the System Admin.
+
+To update later, run `docker compose pull` and then `docker compose up -d`.
+
+After that, invite people from Admin → People as User, Admin or System Admin. Invitation emails go out through SendGrid, and accepting one also verifies that person's address.
+
+No email? Check your spam folder, then restart the app: while no administrator exists, every start sends a new invitation and the old link stops working.
+
+### Sign-in keys and restarts
+
+ASP.NET Core keeps its sign-in keys in the `keys` volume that the compose file creates. As long as that volume exists, people stay signed in across restarts. If you delete it, everyone has to sign in again. Run only one copy of the container: a second copy would need to share the same volume.
 
 ## Who can do what
 
@@ -22,53 +77,53 @@ Each document can be shared with individual people using three independent permi
 
 Owners always have every permission. Users who cannot see a document get a 404, so its existence is not revealed.
 
-## Run it locally
+## Run it from source
 
-Requirements: .NET 10 SDK and Node 22.
-
-```bash
-dotnet user-secrets set "Bootstrap:Email" "you@example.com" --project backend/src/DocuVault.Api
-dotnet user-secrets set "Bootstrap:Password" "a-long-password-of-12-plus-chars" --project backend/src/DocuVault.Api
-dotnet user-secrets set "Anthropic:ApiKey" "<optional key>" --project backend/src/DocuVault.Api
-dotnet run --project backend/src/DocuVault.Api
-cd frontend && npm start
-```
-
-The first start creates a System Admin from the `Bootstrap` settings. Sign in with it, then invite everyone else from Admin → People: the app shows a one-time link to send them.
-
-## Run it in Docker
+Requirements: .NET 10 SDK, Node 22 and Docker.
 
 ```bash
 cp .env.example .env
-docker compose up --build
+docker compose -f docker-compose.dev.yml up -d
+export Database__ConnectionString="Server=localhost;Database=AiDocumentManager;User Id=sa;Password=<your SQL_SA_PASSWORD>;TrustServerCertificate=True"
+export Setup__AdminEmail="you@example.com"
+dotnet run --project backend/src/AiDocumentManager.Api
+cd frontend && npm start
 ```
 
-Edit `.env` first and set `BOOTSTRAP_EMAIL` and `BOOTSTRAP_PASSWORD`. To email invitations, also set `SENDGRID_API_KEY`, `SENDGRID_FROM_EMAIL` (a sender verified in SendGrid) and `PUBLIC_BASE_URL`. The app is then on http://localhost:8080. Data lives in the `docuvault-data` volume.
-
-For anything other than local use, serve it over HTTPS and set `REQUIRE_SECURE_COOKIES=true`.
+Set `SQL_SA_PASSWORD` in `.env` first. The Blob Storage connection (`UseDevelopmentStorage=true`) is already the default in development. In development SendGrid is optional: the invitation link is printed in the log instead of emailed. Set `Setup__AdminEmail` to your email before you start it.
 
 ## Deploy to production
 
-See [docs/deployment.md](docs/deployment.md): building the image, pushing it to Azure Container Registry, configuration reference, and the limits of the SQLite storage.
+See [docs/deployment.md](docs/deployment.md): building the image, pushing it to Azure Container Registry, and running it on Azure.
 
 ## Security model
 
+- Built on ASP.NET Core Identity: users, roles, password hashing, lockout, email confirmation and cookie sign-in all come from the framework.
 - Cookie sessions (HttpOnly, SameSite=Strict, Secure outside development). Every API write must carry an `X-Requested-With` header, which cross-site requests cannot send.
-- Passwords are hashed with ASP.NET Core Identity's hasher. Sign-in and invitation endpoints are rate limited per IP address.
-- Invitation links are single-use, expire after 7 days and are stored only as hashes.
-- Role changes and deactivation take effect on the next request, not at next sign-in.
+- Passwords need 12 characters. Five wrong passwords lock the account for 15 minutes. Sign-in and invitation endpoints are also rate limited per IP address.
+- The first administrator is invited by email to the address in `ADMIN_EMAIL`. Only the owner of that inbox can finish setup.
+- Invitation links are single-use, expire after 7 days and are stored only as hashes. Accepting one confirms that person's address.
+- Role changes and deactivation take effect on the next request, and the person has to sign in again.
 - The AI assistant reads documents through the same permission checks as the user asking, so it can only use what that person is allowed to read.
 - Uploaded document text is treated as untrusted data in every AI prompt.
 - Security headers (CSP, nosniff, frame denial, no-referrer) are sent on every response.
+- Secrets live only in environment variables. Blob Storage holds only the uploaded documents. The sign-in keys are kept in the `keys` volume, unencrypted, like the default ASP.NET Core setup; anyone who can read that volume could forge sign-in cookies, so keep it private.
 
-Known limits: invitation emails need SendGrid (otherwise links are copied by hand), no password reset, no multi-factor sign-in and no audit log. See the deployment guide for storage and scaling limits.
+Known limits: no password reset page, no multi-factor sign-in and no audit log yet. Identity supports password reset and two-factor sign-in, so both can be added without new infrastructure.
 
 ## Tests
 
+The backend tests run against a real SQL Server (with full-text search) and Azurite, because search and storage are part of what they check. The easiest way is the dev compose file:
+
 ```bash
+docker compose -f docker-compose.dev.yml up -d
+export AI_DOCUMENT_MANAGER_TEST_SQLSERVER="Server=localhost;User Id=sa;Password=<your SQL_SA_PASSWORD>;TrustServerCertificate=True;Encrypt=False"
+export AI_DOCUMENT_MANAGER_TEST_BLOB="UseDevelopmentStorage=true"
 dotnet test backend
 cd frontend && npm run build
 ```
+
+Each test class creates and deletes its own database and blob container, so use a throwaway server.
 
 ## Contributing and security
 
@@ -80,14 +135,22 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately as desc
 
 ## Configuration
 
+Everything is an environment variable (use `__` for `:`). The compose file maps the `.env` names for you.
+
 | Setting | Purpose |
 | --- | --- |
-| `Bootstrap:Email`, `Bootstrap:Password`, `Bootstrap:DisplayName` | Creates the first System Admin when no users exist |
-| `Anthropic:ApiKey` or `ANTHROPIC_API_KEY` | Enables the AI features |
-| `SendGrid:ApiKey` or `SENDGRID_API_KEY`, `SendGrid:FromEmail`, `SendGrid:FromName`, `SendGrid:PublicBaseUrl` | Emails invitation links through SendGrid. All of ApiKey, FromEmail and PublicBaseUrl (the site's public address, for example `https://docuvault.example.com`) are needed. Without them the app shows the link to copy by hand |
-| `Anthropic:AssistantModel`, `Anthropic:LightweightModel` | Model names (defaults `claude-sonnet-5-5`, `claude-haiku-5-5`) |
-| `DataDirectory` | Where the database, uploads and session keys are stored (`App_Data` locally, `/data` in Docker) |
-| `Security:RequireSecureCookies` | `true` by default outside development |
-| `Security:LoginAttemptsPerMinute` | Sign-in rate limit per IP address (default 10) |
-| `AllowedHosts` | Restrict accepted host names, for example `docuvault.example.com` |
+| `Database__ConnectionString` | Required. SQL Server or Azure SQL connection string. The server needs Full-Text Search (Azure SQL has it). Use `Authentication=Active Directory Default` to sign in with a managed identity instead of a password |
+| `FileStorage__ConnectionString` | Required unless `FileStorage__AccountUrl` is set. Blob Storage connection string |
+| `FileStorage__AccountUrl` | Alternative to the connection string: `https://<account>.blob.core.windows.net`. The app signs in with its managed identity, which needs the Storage Blob Data Contributor role |
+| `FileStorage__ContainerName` | Blob container for the uploaded documents (default `documents`). Created automatically |
+| `SendGrid__ApiKey`, `SendGrid__FromEmail`, `SendGrid__FromName` | Required in production. Invitation emails. The sender must be verified in SendGrid |
+| `Setup__AdminEmail` | Required. The first System Admin's email address. While no user exists, every start emails a fresh invitation to it |
+| `App__PublicUrl` | Required in production. The site's address, used in email links, for example `https://docs.example.com`. Filled in automatically on Azure Container Apps and App Service, and by the compose file from `DOMAIN` |
+| `Anthropic__ApiKey` | Optional. Enables the AI features |
+| `Anthropic__AssistantModel`, `Anthropic__LightweightModel` | Model names (defaults `claude-sonnet-5-5`, `claude-haiku-5-5`) |
+| `DataProtection__KeysDirectory` | Where the sign-in keys are kept (`keys` locally, `/keys` in Docker) |
+| `Security__RequireSecureCookies` | `true` by default outside development |
+| `Security__LoginAttemptsPerMinute` | Sign-in rate limit per IP address (default 10) |
+| `AllowedHosts` | Restrict accepted host names, for example `docs.example.com` |
 
+If a required setting is missing, the app refuses to start and the log names the missing variables.

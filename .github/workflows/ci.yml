@@ -13,6 +13,20 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Start SQL Server and Azurite
+        run: |
+          password="Aa1-$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          docker build -t ai-document-manager-mssql docker/mssql
+          docker run -d --name sql -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=$password" -p 127.0.0.1:1433:1433 ai-document-manager-mssql
+          docker run -d --name azurite -p 127.0.0.1:10000:10000 mcr.microsoft.com/azure-storage/azurite azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck
+          echo "AI_DOCUMENT_MANAGER_TEST_SQLSERVER=Server=127.0.0.1,1433;User Id=sa;Password=$password;TrustServerCertificate=True;Encrypt=False" >> "$GITHUB_ENV"
+          echo "AI_DOCUMENT_MANAGER_TEST_BLOB=UseDevelopmentStorage=true" >> "$GITHUB_ENV"
+          for i in $(seq 1 60); do
+            docker logs sql 2>&1 | grep -q "ready for client connections" && exit 0
+            sleep 2
+          done
+          exit 1
       - run: dotnet test backend
 
   frontend:

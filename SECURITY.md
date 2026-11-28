@@ -10,15 +10,14 @@ You can expect an acknowledgement within a few days. Please give us reasonable t
 
 ## Scope
 
-In scope: sign-in and sessions, invitations, roles, per-document permissions, access to other people's documents (including through the AI assistant), file upload and download, and the Docker image.
+In scope: sign-in and sessions, first-administrator invitation, invitations, roles, per-document permissions, access to other people's documents (including through the AI assistant), file upload and download, and the Docker image.
 
 Out of scope: problems that need a compromised server or volume, and the known limits below.
 
 ## Known limits
 
-- There is no password reset, multi-factor sign-in or audit log.
-- Session-signing keys in `/data/keys` are stored unencrypted, so access to the data volume must be restricted.
-- SQLite supports one running instance only.
+- There is no password reset page, multi-factor sign-in or audit log yet.
+- The Data Protection keys (they protect sign-in cookies) are stored unencrypted in the `keys` volume, so access to that volume must be restricted.
 
 ## Supported versions
 

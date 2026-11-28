@@ -1,21 +1,37 @@
 services:
-  docuvault:
-    build: .
-    ports:
-      - "8080:8080"
+  ai-document-manager:
+    image: ghcr.io/robert-lara/ai-document-manager:latest
+    restart: unless-stopped
+    expose:
+      - "8080"
     environment:
-      Bootstrap__Email: ${BOOTSTRAP_EMAIL:?Set BOOTSTRAP_EMAIL in .env}
-      Bootstrap__Password: ${BOOTSTRAP_PASSWORD:?Set BOOTSTRAP_PASSWORD in .env}
-      Bootstrap__DisplayName: ${BOOTSTRAP_DISPLAY_NAME:-System Admin}
+      Database__ConnectionString: ${DATABASE_CONNECTION_STRING:?Set DATABASE_CONNECTION_STRING in .env}
+      FileStorage__ConnectionString: ${BLOB_CONNECTION_STRING:?Set BLOB_CONNECTION_STRING in .env}
+      SendGrid__ApiKey: ${SENDGRID_API_KEY:?Set SENDGRID_API_KEY in .env}
+      SendGrid__FromEmail: ${SENDGRID_FROM_EMAIL:?Set SENDGRID_FROM_EMAIL in .env}
+      Setup__AdminEmail: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env}
+      App__PublicUrl: https://${DOMAIN:-localhost}
+      SendGrid__FromName: ${SENDGRID_FROM_NAME:-AI Document Manager}
       Anthropic__ApiKey: ${ANTHROPIC_API_KEY:-}
-      SendGrid__ApiKey: ${SENDGRID_API_KEY:-}
-      SendGrid__FromEmail: ${SENDGRID_FROM_EMAIL:-}
-      SendGrid__FromName: ${SENDGRID_FROM_NAME:-DocuVault}
-      SendGrid__PublicBaseUrl: ${PUBLIC_BASE_URL:-}
-      AllowedHosts: ${ALLOWED_HOSTS:-*}
-      Security__RequireSecureCookies: ${REQUIRE_SECURE_COOKIES:-false}
+      AllowedHosts: ${DOMAIN:-localhost}
+      Security__RequireSecureCookies: "true"
     volumes:
-      - docuvault-data:/data
+      - keys:/keys
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - ai-document-manager
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
 
 volumes:
-  docuvault-data:
+  keys:
+  caddy-data:
