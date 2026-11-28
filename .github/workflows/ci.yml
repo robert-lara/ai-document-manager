@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - name: Start SQL Server and Azurite
@@ -46,3 +46,14 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run build
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ai-document-manager .
+      - name: Check the app starts inside the image
+        run: |
+          docker run --rm ai-document-manager > output.txt 2>&1 || true
+          cat output.txt
+          grep -q "missing required settings" output.txt
