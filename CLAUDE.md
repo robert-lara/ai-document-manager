@@ -47,8 +47,9 @@ Everything under `/api` except `/api/auth/login`, `/api/auth/accept-invitation`,
 The agents live in `backend/src/AiDocumentManager.Infrastructure/Agents` and are built on `Microsoft.Agents.AI` with Claude through the `Anthropic` SDK (`AsIChatClient`). Application only sees the ports `IDocumentAssistant`, `IDocumentSummarizer` and `IFolderSuggester`.
 
 - Document assistant: a `ChatClientAgent` with the tools `search_documents` and `read_document`. It answers questions and reports the files it read.
-- Summarizer: summarises each upload. Failures are logged and the document is stored without a summary.
-- Folder organiser: when an upload asks for `SuggestedByAssistant`, it picks or creates a folder path.
+- Background processing: an upload only stores the file and a `Documents` row with `ProcessingState = Processing`, then answers. `DocumentProcessingWorker` (Api, a hosted service) reads pending rows from the database (`IDocumentProcessingQueue`), three at a time, and runs `ProcessDocumentCommand`: extract text, summarise, file it if `FileWithAssistant`, then `Ready`. A file whose text cannot be read becomes `Unreadable` but stays downloadable. The worker waits on `IDocumentProcessingSignal` (sent by each upload) and never polls, so an idle app does not keep the database awake. It runs each document as its owner (`DocumentOwnerUser`), so owner scoping still applies. Pending rows survive a restart and are picked up at startup. It assumes one app instance.
+- Summarizer: summarises each document in the background. Failures are logged and the document is stored without a summary.
+- Folder organiser: when an upload asks for `SuggestedByAssistant`, it picks or creates a folder path in the background. A top-level answer (also what a failure or a missing key gives) leaves the document in the folder it was uploaded to, and moving the document by hand cancels the filing.
 - Scanned PDF reader: PdfPig extracts text first. When a PDF yields fewer than 40 non-whitespace characters (`ScannedPdfRules`), the PDF is sent to Claude (`LightweightModel`) as a document and its transcription becomes the searchable text. PDFs above 30 MB, a missing key or an API failure leave the document with no searchable text and never block the upload.
 
 Configure the key once (never commit it):

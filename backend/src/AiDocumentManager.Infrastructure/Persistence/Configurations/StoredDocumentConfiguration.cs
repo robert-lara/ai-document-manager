@@ -9,6 +9,7 @@ internal sealed class StoredDocumentConfiguration : IEntityTypeConfiguration<Sto
 {
     private const int MaximumKindLength = 20;
     private const int MaximumStorageKeyLength = 64;
+    private const int MaximumProcessingStateLength = 20;
 
     public void Configure(EntityTypeBuilder<StoredDocument> builder)
     {
@@ -33,6 +34,14 @@ internal sealed class StoredDocumentConfiguration : IEntityTypeConfiguration<Sto
         builder.Property(document => document.UploadedAtUtc)
             .HasConversion(UtcDateTimeConversion.Instance)
             .IsRequired();
+        builder.Property(document => document.ProcessingState)
+            .HasConversion<string>()
+            .HasMaxLength(MaximumProcessingStateLength)
+            .IsRequired();
+        builder.Property(document => document.FileWithAssistant).IsRequired();
+        builder.HasIndex(document => document.UploadedAtUtc)
+            .HasFilter("[ProcessingState] = 'Processing'")
+            .HasDatabaseName("IX_Documents_Processing");
         builder.HasIndex(document => document.FolderId);
         builder.HasIndex(document => new { document.OwnerId, document.FolderId, document.Name, document.Id });
         builder.HasIndex(document => new { document.Name, document.Id });

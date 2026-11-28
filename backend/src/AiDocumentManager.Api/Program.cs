@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using AiDocumentManager.Api.Endpoints;
 using AiDocumentManager.Api.ExceptionHandling;
+using AiDocumentManager.Api.Processing;
 using AiDocumentManager.Api.Security;
 using AiDocumentManager.Api.Setup;
 using AiDocumentManager.Application.Abstractions;
@@ -64,7 +65,13 @@ builder.Services.AddSingleton<IPublicBaseUrl>(provider => new PublicBaseUrl(publ
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(anthropicOptions, sendGridOptions, databaseOptions, fileStorageOptions);
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
+builder.Services.AddScoped<HttpCurrentUser>();
+builder.Services.AddScoped<DocumentOwnerUser>();
+builder.Services.AddScoped<ICurrentUser>(provider =>
+    provider.GetRequiredService<DocumentOwnerUser>() is { IsActing: true } owner ? owner : provider.GetRequiredService<HttpCurrentUser>());
+builder.Services.AddSingleton<DocumentProcessingSignal>();
+builder.Services.AddSingleton<IDocumentProcessingSignal>(provider => provider.GetRequiredService<DocumentProcessingSignal>());
+builder.Services.AddHostedService<DocumentProcessingWorker>();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.ConfigureHttpJsonOptions(options =>

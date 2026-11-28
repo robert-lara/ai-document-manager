@@ -33,7 +33,8 @@ internal sealed class DocumentReader : IDocumentReader
                 document.Kind,
                 document.SizeInBytes,
                 document.Summary,
-                document.UploadedAtUtc),
+                document.UploadedAtUtc,
+                document.ProcessingState),
             item => new PageCursor(item.Name, item.Id),
             page,
             cancellationToken);

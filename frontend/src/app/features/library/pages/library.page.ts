@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { EMPTY, Observable, Subject, catchError, concatMap, distinctUntilChanged, map, startWith, switchMap, tap } from 'rxjs';
+import { EMPTY, Observable, Subject, catchError, distinctUntilChanged, map, mergeMap, startWith, switchMap, tap, timer } from 'rxjs';
 import { describeApiError } from '../../../common/api-error-message.util';
 import { PagePosition } from '../../../common/page-position.model';
 import { PagerComponent } from '../../../common/pager.component';
@@ -14,6 +14,7 @@ import { MoveDialogComponent } from '../components/move-dialog.component';
 import { NewFolderFormComponent } from '../components/new-folder-form.component';
 import { UploadQueueComponent } from '../components/upload-queue.component';
 import { UploadZoneComponent } from '../components/upload-zone.component';
+import { DocumentProcessingState } from '../models/document-processing-state.enum';
 import { DocumentSummary } from '../models/document-summary.model';
 import { FolderContents } from '../models/folder-contents.model';
 import { FolderNode } from '../models/folder-node.model';
@@ -30,6 +31,8 @@ import { FolderApiService } from '../services/folder-api.service';
 
 const FOLDER_QUERY_PARAMETER = 'folder';
 const HTTP_NOT_FOUND = 404;
+const UPLOADS_AT_ONCE = 3;
+const PROCESSING_CHECK_MILLISECONDS = 3000;
 
 @Component({
   selector: 'app-library-page',
@@ -211,6 +214,17 @@ export class LibraryPage {
         this.contents.set(contents);
         this.isLoading.set(false);
       });
+
+    toObservable(this.contents)
+      .pipe(
+        switchMap((current) =>
+          current?.documents.items.some((document) => document.processingState === DocumentProcessingState.Processing)
+            ? timer(PROCESSING_CHECK_MILLISECONDS)
+            : EMPTY,
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => this.refreshRequests.next());
   }
 
   private handleLoadFailure(error: unknown): Observable<never> {
@@ -228,7 +242,7 @@ export class LibraryPage {
   private processUploads(): void {
     this.uploadRequests
       .pipe(
-        concatMap((request) => this.uploadOne(request)),
+        mergeMap((request) => this.uploadOne(request), UPLOADS_AT_ONCE),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe();
@@ -238,8 +252,8 @@ export class LibraryPage {
     this.updateUpload(request.uploadId, UploadState.Uploading, '');
 
     return this.documentApi.upload(request.file, request.folderId, request.placement).pipe(
-      tap((uploaded) => {
-        const message = request.placement === UploadPlacement.SuggestedByAssistant ? `Filed in ${uploaded.folderPath}` : '';
+      tap(() => {
+        const message = request.placement === UploadPlacement.SuggestedByAssistant ? 'The assistant will file it shortly' : '';
         this.updateUpload(request.uploadId, UploadState.Done, message);
         this.refreshRequests.next();
       }),

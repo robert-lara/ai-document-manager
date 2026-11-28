@@ -43,7 +43,6 @@ internal sealed class DomainExceptionHandler : IExceptionHandler
             DuplicateItemNameException or InvalidFolderMoveException or DuplicateEmailException => StatusCodes.Status409Conflict,
             RequestValidationException or InvalidItemNameException or InvalidInvitationException or InvalidPasswordResetException => StatusCodes.Status400BadRequest,
             UnsupportedDocumentKindException => StatusCodes.Status415UnsupportedMediaType,
-            DocumentTextExtractionFailedException => StatusCodes.Status422UnprocessableEntity,
             AssistantUnavailableException => StatusCodes.Status503ServiceUnavailable,
             AssistantRequestFailedException => StatusCodes.Status502BadGateway,
             _ => StatusCodes.Status500InternalServerError

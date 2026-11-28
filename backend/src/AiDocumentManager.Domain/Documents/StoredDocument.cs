@@ -28,6 +28,10 @@ public sealed class StoredDocument
 
     public DateTime UploadedAtUtc { get; private set; }
 
+    public DocumentProcessingState ProcessingState { get; private set; }
+
+    public bool FileWithAssistant { get; private set; }
+
     public static StoredDocument Create(DocumentUpload upload)
     {
         var name = ItemNameRules.Normalize(upload.FileName);
@@ -39,17 +43,32 @@ public sealed class StoredDocument
             Kind = DocumentKindResolver.FromFileName(name),
             SizeInBytes = upload.SizeInBytes,
             StorageKey = upload.StorageKey,
-            ExtractedText = upload.ExtractedText,
-            Summary = Shorten(upload.Summary.Trim()),
             FolderId = upload.FolderId,
             OwnerId = upload.OwnerId,
-            UploadedAtUtc = upload.UploadedAtUtc
+            UploadedAtUtc = upload.UploadedAtUtc,
+            ProcessingState = DocumentProcessingState.Processing,
+            FileWithAssistant = upload.FileWithAssistant
         };
     }
 
     public void MoveTo(Guid? destinationFolderId)
     {
         FolderId = destinationFolderId;
+        FileWithAssistant = false;
+    }
+
+    public void CompleteProcessing(string extractedText, string summary)
+    {
+        ExtractedText = extractedText;
+        Summary = Shorten(summary.Trim());
+        ProcessingState = DocumentProcessingState.Ready;
+        FileWithAssistant = false;
+    }
+
+    public void MarkUnreadable()
+    {
+        ProcessingState = DocumentProcessingState.Unreadable;
+        FileWithAssistant = false;
     }
 
     private static string Shorten(string summary)
