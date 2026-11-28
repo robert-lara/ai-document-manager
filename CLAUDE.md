@@ -45,6 +45,10 @@ dotnet user-secrets set "Anthropic:ApiKey" "<key>" --project backend/src/DocuVau
 
 `ANTHROPIC_API_KEY` also works. Optional settings: `Anthropic:AssistantModel` (default `claude-sonnet-5-5`) and `Anthropic:LightweightModel` (default `claude-haiku-5-5`). Without a key the app still runs: summaries are empty, uploads go to the chosen folder, and the assistant answers with 503.
 
+## Email (SendGrid)
+
+`IInvitationEmailSender` (Application port) is implemented by `SendGridInvitationEmailSender` in `backend/src/DocuVault.Infrastructure/Email`, which calls the SendGrid v3 API over `HttpClient`. It is enabled only when `SendGrid:ApiKey` (or `SENDGRID_API_KEY`), `SendGrid:FromEmail` and `SendGrid:PublicBaseUrl` are set. A failed send is logged and never blocks invitation creation: the API returns `emailSent: false` and the admin copies the link.
+
 ## Notes
 
 - Schema changes need a migration: `dotnet ef migrations add <Name> --project backend/src/DocuVault.Infrastructure --startup-project backend/src/DocuVault.Api --output-dir Persistence/Migrations`.

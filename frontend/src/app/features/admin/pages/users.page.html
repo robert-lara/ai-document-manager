@@ -34,7 +34,11 @@
 
     @if (createdLink(); as created) {
       <div class="link-box">
-        <p>Send this one-time link to <strong>{{ created.email }}</strong>. It works for 7 days and is shown only now.</p>
+        @if (created.emailSent) {
+          <p>We emailed an invitation to <strong>{{ created.email }}</strong>. The same one-time link is shown only now, in case you want to send it yourself.</p>
+        } @else {
+          <p>Send this one-time link to <strong>{{ created.email }}</strong>. It works for 7 days and is shown only now.</p>
+        }
         <div class="link-box__row">
           <input class="text-input" type="text" readonly [value]="created.link" aria-label="Invitation link" />
           <button type="button" class="button" (click)="copyLink(created.link)">{{ copied() ? 'Copied' : 'Copy' }}</button>

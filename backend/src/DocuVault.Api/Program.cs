@@ -8,6 +8,7 @@ using DocuVault.Application.DependencyInjection;
 using DocuVault.Application.Documents.UploadDocument;
 using DocuVault.Infrastructure.Agents;
 using DocuVault.Infrastructure.DependencyInjection;
+using DocuVault.Infrastructure.Email;
 using DocuVault.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
@@ -18,6 +19,8 @@ const long MultipartOverheadInBytes = 1024 * 1024;
 const string DefaultDataDirectory = "App_Data";
 const string AnthropicSectionName = "Anthropic";
 const string BootstrapSectionName = "Bootstrap";
+const string SendGridSectionName = "SendGrid";
+const string SendGridApiKeyVariable = "SENDGRID_API_KEY";
 const string AnthropicApiKeyVariable = "ANTHROPIC_API_KEY";
 const string RequireSecureCookiesKey = "Security:RequireSecureCookies";
 const string SessionCookieName = "docuvault.session";
@@ -40,6 +43,7 @@ var dataDirectory = Path.IsPathRooted(builder.Configuration["DataDirectory"] ?? 
 var maximumRequestBytes = UploadLimits.MaximumFileSizeInBytes + MultipartOverheadInBytes;
 
 var anthropicOptions = builder.Configuration.GetSection(AnthropicSectionName).Get<AnthropicOptions>() ?? new AnthropicOptions();
+var sendGridOptions = builder.Configuration.GetSection(SendGridSectionName).Get<SendGridOptions>() ?? new SendGridOptions();
 var bootstrapOptions = builder.Configuration.GetSection(BootstrapSectionName).Get<BootstrapOptions>() ?? new BootstrapOptions();
 
 if (!anthropicOptions.IsConfigured)
@@ -47,8 +51,13 @@ if (!anthropicOptions.IsConfigured)
     anthropicOptions.ApiKey = Environment.GetEnvironmentVariable(AnthropicApiKeyVariable) ?? string.Empty;
 }
 
+if (string.IsNullOrWhiteSpace(sendGridOptions.ApiKey))
+{
+    sendGridOptions.ApiKey = Environment.GetEnvironmentVariable(SendGridApiKeyVariable) ?? string.Empty;
+}
+
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure(dataDirectory, anthropicOptions);
+builder.Services.AddInfrastructure(dataDirectory, anthropicOptions, sendGridOptions);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddProblemDetails();

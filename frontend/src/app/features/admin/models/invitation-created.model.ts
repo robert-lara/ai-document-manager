@@ -6,4 +6,5 @@ export interface InvitationCreated {
   role: UserRole;
   token: string;
   expiresAtUtc: string;
+  emailSent: boolean;
 }

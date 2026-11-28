@@ -1,6 +1,7 @@
 using Anthropic;
 using DocuVault.Application.Abstractions;
 using DocuVault.Infrastructure.Agents;
+using DocuVault.Infrastructure.Email;
 using DocuVault.Infrastructure.Extraction;
 using DocuVault.Infrastructure.Persistence;
 using DocuVault.Infrastructure.Persistence.Readers;
@@ -21,7 +22,8 @@ public static class InfrastructureServiceCollectionExtensions
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
         string dataDirectory,
-        AnthropicOptions anthropicOptions)
+        AnthropicOptions anthropicOptions,
+        SendGridOptions sendGridOptions)
     {
         Directory.CreateDirectory(dataDirectory);
 
@@ -45,6 +47,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IDocumentFileStore, LocalDocumentFileStore>();
         AddTextExtraction(services);
         AddAgents(services, anthropicOptions);
+        AddEmail(services, sendGridOptions);
 
         return services;
     }
@@ -56,6 +59,20 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<ITextExtractionStrategy, DocxExtractionStrategy>();
         services.AddSingleton<ITextExtractionStrategy, LegacyDocExtractionStrategy>();
         services.AddSingleton<IDocumentTextExtractor, DocumentTextExtractor>();
+    }
+
+    private static void AddEmail(IServiceCollection services, SendGridOptions options)
+    {
+        if (!options.IsConfigured)
+        {
+            services.AddSingleton<IInvitationEmailSender, DisabledInvitationEmailSender>();
+
+            return;
+        }
+
+        services.AddSingleton(options);
+        services.AddSingleton<HttpClient>();
+        services.AddSingleton<IInvitationEmailSender, SendGridInvitationEmailSender>();
     }
 
     private static void AddAgents(IServiceCollection services, AnthropicOptions options)

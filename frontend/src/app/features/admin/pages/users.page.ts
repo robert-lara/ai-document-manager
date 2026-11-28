@@ -26,7 +26,7 @@ export class UsersPage {
   protected readonly invitations = signal<Invitation[]>([]);
   protected readonly inviteEmail = signal('');
   protected readonly inviteRole = signal(UserRole.User);
-  protected readonly createdLink = signal<{ email: string; link: string } | null>(null);
+  protected readonly createdLink = signal<{ email: string; link: string; emailSent: boolean } | null>(null);
   protected readonly copied = signal(false);
   protected readonly errorMessage = signal('');
   protected readonly allRoles = [UserRole.User, UserRole.Admin, UserRole.SystemAdmin];
@@ -52,7 +52,7 @@ export class UsersPage {
     this.api.createInvitation(this.inviteEmail().trim(), this.inviteRole()).subscribe({
       next: (created) => {
         const link = `${window.location.origin}${ACCEPT_INVITATION_PATH}?token=${encodeURIComponent(created.token)}`;
-        this.createdLink.set({ email: created.email, link });
+        this.createdLink.set({ email: created.email, link, emailSent: created.emailSent });
         this.inviteEmail.set('');
         this.reload();
       },

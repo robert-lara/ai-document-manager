@@ -43,7 +43,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Edit `.env` first and set `BOOTSTRAP_EMAIL` and `BOOTSTRAP_PASSWORD`. The app is then on http://localhost:8080. Data lives in the `docuvault-data` volume.
+Edit `.env` first and set `BOOTSTRAP_EMAIL` and `BOOTSTRAP_PASSWORD`. To email invitations, also set `SENDGRID_API_KEY`, `SENDGRID_FROM_EMAIL` (a sender verified in SendGrid) and `PUBLIC_BASE_URL`. The app is then on http://localhost:8080. Data lives in the `docuvault-data` volume.
 
 For anything other than local use, serve it over HTTPS and set `REQUIRE_SECURE_COOKIES=true`.
 
@@ -61,7 +61,7 @@ See [docs/deployment.md](docs/deployment.md): building the image, pushing it to 
 - Uploaded document text is treated as untrusted data in every AI prompt.
 - Security headers (CSP, nosniff, frame denial, no-referrer) are sent on every response.
 
-Known limits: there is no email delivery (invitation links are copied by hand), no password reset, no multi-factor sign-in and no audit log. See the deployment guide for storage and scaling limits.
+Known limits: invitation emails need SendGrid (otherwise links are copied by hand), no password reset, no multi-factor sign-in and no audit log. See the deployment guide for storage and scaling limits.
 
 ## Tests
 
@@ -84,6 +84,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately as desc
 | --- | --- |
 | `Bootstrap:Email`, `Bootstrap:Password`, `Bootstrap:DisplayName` | Creates the first System Admin when no users exist |
 | `Anthropic:ApiKey` or `ANTHROPIC_API_KEY` | Enables the AI features |
+| `SendGrid:ApiKey` or `SENDGRID_API_KEY`, `SendGrid:FromEmail`, `SendGrid:FromName`, `SendGrid:PublicBaseUrl` | Emails invitation links through SendGrid. All of ApiKey, FromEmail and PublicBaseUrl (the site's public address, for example `https://docuvault.example.com`) are needed. Without them the app shows the link to copy by hand |
 | `Anthropic:AssistantModel`, `Anthropic:LightweightModel` | Model names (defaults `claude-sonnet-5-5`, `claude-haiku-5-5`) |
 | `DataDirectory` | Where the database, uploads and session keys are stored (`App_Data` locally, `/data` in Docker) |
 | `Security:RequireSecureCookies` | `true` by default outside development |

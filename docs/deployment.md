@@ -34,6 +34,7 @@ Whatever hosts the container (Azure Container Apps, App Service for Containers, 
 | `Bootstrap__Email` | Email of the first System Admin |
 | `Bootstrap__Password` | Its password (12+ characters). Store it as a secret, not plain text |
 | `Anthropic__ApiKey` | Optional. Enables the AI features. Store it as a secret |
+| `SendGrid__ApiKey`, `SendGrid__FromEmail`, `SendGrid__PublicBaseUrl` | Optional. Email invitations through SendGrid. The from address must be a verified sender in SendGrid. Store the key as a secret |
 | `AllowedHosts` | Your public host name, for example `docuvault.example.com` |
 | `Security__RequireSecureCookies` | `true` (default in production) |
 

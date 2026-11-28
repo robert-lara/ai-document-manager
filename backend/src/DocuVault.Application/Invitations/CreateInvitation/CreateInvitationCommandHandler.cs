@@ -10,6 +10,7 @@ public sealed class CreateInvitationCommandHandler : ICommandHandler<CreateInvit
     private readonly IInvitationRepository _invitations;
     private readonly IUserRepository _users;
     private readonly IInvitationTokenService _tokens;
+    private readonly IInvitationEmailSender _emailSender;
     private readonly ICurrentUser _currentUser;
     private readonly AccessGuard _guard;
     private readonly TimeProvider _clock;
@@ -18,6 +19,7 @@ public sealed class CreateInvitationCommandHandler : ICommandHandler<CreateInvit
         IInvitationRepository invitations,
         IUserRepository users,
         IInvitationTokenService tokens,
+        IInvitationEmailSender emailSender,
         ICurrentUser currentUser,
         AccessGuard guard,
         TimeProvider clock)
@@ -25,6 +27,7 @@ public sealed class CreateInvitationCommandHandler : ICommandHandler<CreateInvit
         _invitations = invitations;
         _users = users;
         _tokens = tokens;
+        _emailSender = emailSender;
         _currentUser = currentUser;
         _guard = guard;
         _clock = clock;
@@ -59,6 +62,8 @@ public sealed class CreateInvitationCommandHandler : ICommandHandler<CreateInvit
 
         await _invitations.AddAsync(invitation, cancellationToken);
 
-        return new InvitationCreatedDto(invitation.Id, invitation.Email, invitation.Role, generated.Token, invitation.ExpiresAtUtc);
+        var emailSent = await _emailSender.SendAsync(invitation.Email, generated.Token, invitation.ExpiresAtUtc, cancellationToken);
+
+        return new InvitationCreatedDto(invitation.Id, invitation.Email, invitation.Role, generated.Token, invitation.ExpiresAtUtc, emailSent);
     }
 }
