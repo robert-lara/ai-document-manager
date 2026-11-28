@@ -90,3 +90,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately as desc
 | `Security:RequireSecureCookies` | `true` by default outside development |
 | `Security:LoginAttemptsPerMinute` | Sign-in rate limit per IP address (default 10) |
 | `AllowedHosts` | Restrict accepted host names, for example `docuvault.example.com` |
+
