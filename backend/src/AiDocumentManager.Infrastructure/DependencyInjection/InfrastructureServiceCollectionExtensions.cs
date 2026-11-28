@@ -38,6 +38,12 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IUserDirectory, UserDirectory>();
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddScoped<IDocumentProcessingQueue, DocumentProcessingQueue>();
+        services.AddScoped<FileDeletionQueue>();
+        services.AddScoped<IFileDeletionQueue>(provider => provider.GetRequiredService<FileDeletionQueue>());
+        services.AddScoped<ITransactionRunner, TransactionRunner>();
+        services.AddSingleton<FileCleanupSignal>();
+        services.AddSingleton<IFileCleanupSignal>(provider => provider.GetRequiredService<FileCleanupSignal>());
+        services.AddHostedService<FileCleanupWorker>();
         services.AddScoped<IAuditReader, AuditReader>();
         services.AddScoped<ISecurityPolicyRepository, SecurityPolicyRepository>();
         services.AddScoped<IDocumentGrantRepository, DocumentGrantRepository>();
