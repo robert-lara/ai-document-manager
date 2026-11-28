@@ -10,7 +10,7 @@ WORKDIR /src
 COPY backend/ backend/
 RUN dotnet publish backend/src/AiDocumentManager.Api/AiDocumentManager.Api.csproj -c Release -o /app/publish
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 WORKDIR /app
 ENV ASPNETCORE_HTTP_PORTS=8080 \
     ASPNETCORE_ENVIRONMENT=Production \
