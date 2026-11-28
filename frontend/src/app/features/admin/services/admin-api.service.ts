@@ -9,6 +9,7 @@ import { AuditEntry } from '../models/audit-entry.model';
 import { AdminUser } from '../models/admin-user.model';
 import { DocumentGrant } from '../models/document-grant.model';
 import { GrantFlags } from '../models/grant-flags.model';
+import { SecuritySettings } from '../models/security-settings.model';
 import { InvitationCreated } from '../models/invitation-created.model';
 import { Invitation } from '../models/invitation.model';
 
@@ -18,6 +19,7 @@ export class AdminApiService {
   private readonly usersUrl = `${environment.apiBaseUrl}/users`;
   private readonly invitationsUrl = `${environment.apiBaseUrl}/invitations`;
   private readonly auditUrl = `${environment.apiBaseUrl}/audit`;
+  private readonly settingsUrl = `${environment.apiBaseUrl}/settings/security`;
   private readonly documentsUrl = `${environment.apiBaseUrl}/documents`;
 
   listUsers(): Observable<AdminUser[]> {
@@ -34,6 +36,14 @@ export class AdminApiService {
 
   resetTwoFactor(userId: string): Observable<void> {
     return this.http.post<void>(`${this.usersUrl}/${userId}/two-factor/reset`, {});
+  }
+
+  getSecuritySettings(): Observable<SecuritySettings> {
+    return this.http.get<SecuritySettings>(this.settingsUrl);
+  }
+
+  saveSecuritySettings(settings: SecuritySettings): Observable<void> {
+    return this.http.put<void>(this.settingsUrl, settings);
   }
 
   listAudit(take: number, before: string | null): Observable<AuditEntry[]> {

@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { AuthService } from '../../../common/auth.service';
 
 @Component({
   selector: 'app-admin-tabs',
@@ -9,6 +10,9 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
       <a routerLink="/admin/users" routerLinkActive="is-active">People</a>
       <a routerLink="/admin/documents" routerLinkActive="is-active">All documents</a>
       <a routerLink="/admin/activity" routerLinkActive="is-active">Activity</a>
+      @if (auth.isSystemAdmin()) {
+        <a routerLink="/admin/settings" routerLinkActive="is-active">Settings</a>
+      }
     </nav>
   `,
   styles: `
@@ -35,4 +39,6 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
     }
   `,
 })
-export class AdminTabsComponent {}
+export class AdminTabsComponent {
+  protected readonly auth = inject(AuthService);
+}

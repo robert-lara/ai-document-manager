@@ -8,17 +8,22 @@ public sealed class GetTwoFactorStatusQueryHandler : IQueryHandler<GetTwoFactorS
 {
     private readonly UserManager<AppUser> _users;
     private readonly ICurrentUser _currentUser;
+    private readonly TwoFactorRequirement _requirement;
 
-    public GetTwoFactorStatusQueryHandler(UserManager<AppUser> users, ICurrentUser currentUser)
+    public GetTwoFactorStatusQueryHandler(UserManager<AppUser> users, ICurrentUser currentUser, TwoFactorRequirement requirement)
     {
         _users = users;
         _currentUser = currentUser;
+        _requirement = requirement;
     }
 
     public async Task<TwoFactorStatusDto> HandleAsync(GetTwoFactorStatusQuery query, CancellationToken cancellationToken)
     {
         var user = await TwoFactorCodes.FindCurrentAsync(_users, _currentUser);
 
-        return new TwoFactorStatusDto(await _users.GetTwoFactorEnabledAsync(user), await _users.CountRecoveryCodesAsync(user));
+        return new TwoFactorStatusDto(
+            await _users.GetTwoFactorEnabledAsync(user),
+            await _users.CountRecoveryCodesAsync(user),
+            await _requirement.IsRequiredAsync(cancellationToken));
     }
 }

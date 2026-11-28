@@ -39,6 +39,7 @@ internal static class AuthEndpoints
         SignInManager<AppUser> signInManager,
         UserManager<AppUser> userManager,
         IUserDirectory directory,
+        TwoFactorRequirement requirement,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrEmpty(request.Password))
@@ -75,13 +76,14 @@ internal static class AuthEndpoints
         var user = await userManager.FindByNameAsync(EmailRules.Normalize(request.Email)) ?? throw new InvalidCredentialsException();
         var summary = await directory.FindAsync(user.Id, cancellationToken) ?? throw new InvalidCredentialsException();
 
-        return Results.Ok(CurrentUserDto.From(summary));
+        return Results.Ok(CurrentUserDto.From(summary, await requirement.MustSetUpAsync(summary.TwoFactorEnabled, cancellationToken)));
     }
 
     private static async Task<IResult> LoginTwoFactorAsync(
         TwoFactorLoginRequest request,
         SignInManager<AppUser> signInManager,
         IUserDirectory directory,
+        TwoFactorRequirement requirement,
         CancellationToken cancellationToken)
     {
         var user = await signInManager.GetTwoFactorAuthenticationUserAsync() ?? throw new TwoFactorSignInExpiredException();
@@ -101,7 +103,7 @@ internal static class AuthEndpoints
 
         var summary = await directory.FindAsync(user.Id, cancellationToken) ?? throw new InvalidCredentialsException();
 
-        return Results.Ok(CurrentUserDto.From(summary));
+        return Results.Ok(CurrentUserDto.From(summary, await requirement.MustSetUpAsync(summary.TwoFactorEnabled, cancellationToken)));
     }
 
     private static async Task<IResult> ForgotPasswordAsync(

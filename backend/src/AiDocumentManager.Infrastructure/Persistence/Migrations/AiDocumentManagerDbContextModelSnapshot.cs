@@ -163,6 +163,25 @@ namespace AiDocumentManager.Infrastructure.Persistence.Migrations
                     b.ToTable("Folders", (string)null);
                 });
 
+            modelBuilder.Entity("AiDocumentManager.Domain.Settings.SecurityPolicy", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("RequireTwoFactor")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SecurityPolicies", (string)null);
+                });
+
             modelBuilder.Entity("AiDocumentManager.Domain.Users.AppUser", b =>
                 {
                     b.Property<Guid>("Id")

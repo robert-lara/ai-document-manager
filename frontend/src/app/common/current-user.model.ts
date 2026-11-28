@@ -5,4 +5,5 @@ export interface CurrentUser {
   email: string;
   displayName: string;
   role: UserRole;
+  mustSetUpTwoFactor: boolean;
 }

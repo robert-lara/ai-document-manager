@@ -16,7 +16,7 @@ Out of scope: problems that need a compromised server or volume, and the known l
 
 ## Known limits
 
-- Two-factor sign-in is optional for each person, not enforced.
+- Two-factor sign-in is optional unless a System Admin requires it for everyone (Admin → Settings).
 - The Data Protection keys (they protect sign-in cookies) are stored unencrypted in the `keys` volume, so access to that volume must be restricted.
 
 ## Supported versions
