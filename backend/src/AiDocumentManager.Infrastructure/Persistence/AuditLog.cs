@@ -1,4 +1,5 @@
 using AiDocumentManager.Application.Abstractions;
+using AiDocumentManager.Application.Documents;
 using AiDocumentManager.Domain.Audit;
 
 namespace AiDocumentManager.Infrastructure.Persistence;
@@ -19,6 +20,17 @@ internal sealed class AuditLog : IAuditLog
     public async Task RecordAsync(AuditAction action, Guid documentId, string documentName, CancellationToken cancellationToken)
     {
         _context.AuditEntries.Add(AuditEntry.Create(_user.UserId, action, documentId, documentName, _clock.GetUtcNow().UtcDateTime));
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task RecordManyAsync(
+        AuditAction action,
+        IReadOnlyCollection<DocumentFileReference> documents,
+        CancellationToken cancellationToken)
+    {
+        var now = _clock.GetUtcNow().UtcDateTime;
+
+        _context.AuditEntries.AddRange(documents.Select(document => AuditEntry.Create(_user.UserId, action, document.Id, document.Name, now)));
         await _context.SaveChangesAsync(cancellationToken);
     }
 }
