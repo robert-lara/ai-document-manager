@@ -5,8 +5,7 @@ public sealed record DocumentUpload(
     string FileName,
     long SizeInBytes,
     string StorageKey,
-    string ExtractedText,
-    string Summary,
     Guid? FolderId,
+    bool FileWithAssistant,
     Guid OwnerId,
     DateTime UploadedAtUtc);

@@ -94,6 +94,9 @@ namespace AiDocumentManager.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("FileWithAssistant")
+                        .HasColumnType("bit");
+
                     b.Property<Guid?>("FolderId")
                         .HasColumnType("uniqueidentifier");
 
@@ -109,6 +112,11 @@ namespace AiDocumentManager.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ProcessingState")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<long>("SizeInBytes")
                         .HasColumnType("bigint");
@@ -129,6 +137,10 @@ namespace AiDocumentManager.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("FolderId");
+
+                    b.HasIndex("UploadedAtUtc")
+                        .HasDatabaseName("IX_Documents_Processing")
+                        .HasFilter("[ProcessingState] = 'Processing'");
 
                     b.HasIndex("Name", "Id");
 
