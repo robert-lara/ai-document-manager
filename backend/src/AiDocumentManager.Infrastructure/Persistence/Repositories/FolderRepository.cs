@@ -61,9 +61,7 @@ internal sealed class FolderRepository : IFolderRepository
             return;
         }
 
-        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
         await _context.Documents.Where(item => item.FolderId != null && subtreeIds.Contains(item.FolderId.Value)).ExecuteDeleteAsync(cancellationToken);
         await _context.Folders.Where(item => subtreeIds.Contains(item.Id)).ExecuteDeleteAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
     }
 }
