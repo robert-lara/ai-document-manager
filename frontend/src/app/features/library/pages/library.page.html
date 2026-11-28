@@ -47,12 +47,7 @@
           (moveRequested)="requestDocumentMove($event)"
           (deleteRequested)="deleteDocument($event)"
         />
-        <app-pager
-          [page]="current.documents.page"
-          [pageSize]="current.documents.pageSize"
-          [totalCount]="current.documents.totalCount"
-          (pageChange)="goToPage($event)"
-        />
+        <app-pager [list]="current.documents" (moved)="goTo($event)" />
       </div>
     }
   } @else if (isLoading()) {

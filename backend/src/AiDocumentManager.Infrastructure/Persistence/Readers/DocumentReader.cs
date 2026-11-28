@@ -24,17 +24,19 @@ internal sealed class DocumentReader : IDocumentReader
         PageRequest page,
         CancellationToken cancellationToken)
     {
-        return InFolder(folderId)
-            .OrderBy(document => document.Name)
-            .ThenBy(document => document.Id)
-            .Select(document => new DocumentSummaryDto(
+        return InFolder(folderId).ToKeysetPageAsync(
+            document => document.Name,
+            document => document.Id,
+            document => new DocumentSummaryDto(
                 document.Id,
                 document.Name,
                 document.Kind,
                 document.SizeInBytes,
                 document.Summary,
-                document.UploadedAtUtc))
-            .ToPagedListAsync(page, cancellationToken);
+                document.UploadedAtUtc),
+            item => new PageCursor(item.Name, item.Id),
+            page,
+            cancellationToken);
     }
 
     public async Task<long> TotalSizeInFolderAsync(Guid? folderId, CancellationToken cancellationToken)
@@ -45,42 +47,53 @@ internal sealed class DocumentReader : IDocumentReader
     public Task<PagedList<SharedDocumentDto>> ListSharedWithMeAsync(PageRequest page, CancellationToken cancellationToken)
     {
         var userId = _user.UserId;
+        var rows =
+            from grant in _context.DocumentGrants.AsNoTracking()
+            join document in _context.Documents.AsNoTracking() on grant.DocumentId equals document.Id
+            join owner in _context.Users.AsNoTracking() on document.OwnerId equals owner.Id
+            where grant.UserId == userId && grant.CanView && document.OwnerId != userId
+            select new { grant, document, owner };
 
-        return (
-                from grant in _context.DocumentGrants.AsNoTracking()
-                join document in _context.Documents.AsNoTracking() on grant.DocumentId equals document.Id
-                join owner in _context.Users.AsNoTracking() on document.OwnerId equals owner.Id
-                where grant.UserId == userId && grant.CanView && document.OwnerId != userId
-                orderby document.Name, document.Id
-                select new SharedDocumentDto(
-                    document.Id,
-                    document.Name,
-                    document.Kind,
-                    document.SizeInBytes,
-                    grant.CanRead ? document.Summary : string.Empty,
-                    document.UploadedAtUtc,
-                    owner.Email!,
-                    grant.CanRead,
-                    grant.CanDelete))
-            .ToPagedListAsync(page, cancellationToken);
+        return rows.ToKeysetPageAsync(
+            row => row.document.Name,
+            row => row.document.Id,
+            row => new SharedDocumentDto(
+                row.document.Id,
+                row.document.Name,
+                row.document.Kind,
+                row.document.SizeInBytes,
+                row.grant.CanRead ? row.document.Summary : string.Empty,
+                row.document.UploadedAtUtc,
+                row.owner.Email!,
+                row.grant.CanRead,
+                row.grant.CanDelete),
+            item => new PageCursor(item.Name, item.Id),
+            page,
+            cancellationToken);
     }
 
     public Task<PagedList<AdminDocumentDto>> ListAllAsync(PageRequest page, CancellationToken cancellationToken)
     {
-        return (
-                from document in _context.Documents.AsNoTracking()
-                join owner in _context.Users.AsNoTracking() on document.OwnerId equals owner.Id
-                orderby owner.Email, document.Name, document.Id
-                select new AdminDocumentDto(
-                    document.Id,
-                    document.Name,
-                    document.Kind,
-                    document.SizeInBytes,
-                    document.Summary,
-                    document.UploadedAtUtc,
-                    owner.Id,
-                    owner.Email!))
-            .ToPagedListAsync(page, cancellationToken);
+        var rows =
+            from document in _context.Documents.AsNoTracking()
+            join owner in _context.Users.AsNoTracking() on document.OwnerId equals owner.Id
+            select new { document, owner };
+
+        return rows.ToKeysetPageAsync(
+            row => row.document.Name,
+            row => row.document.Id,
+            row => new AdminDocumentDto(
+                row.document.Id,
+                row.document.Name,
+                row.document.Kind,
+                row.document.SizeInBytes,
+                row.document.Summary,
+                row.document.UploadedAtUtc,
+                row.owner.Id,
+                row.owner.Email!),
+            item => new PageCursor(item.Name, item.Id),
+            page,
+            cancellationToken);
     }
 
     public async Task<DocumentTextDto> GetTextAsync(
