@@ -1,6 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { pageParams } from '../../../common/page-params.util';
+import { PagePosition } from '../../../common/page-position.model';
 import { environment } from '../../../environment/environment';
 import { CreatedItem } from '../models/created-item.model';
 import { FolderContents } from '../models/folder-contents.model';
@@ -11,11 +13,8 @@ export class FolderApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/folders`;
 
-  getContents(folderId: string | null, page: number): Observable<FolderContents> {
-    let params = new HttpParams().set('page', page);
-    if (folderId) {
-      params = params.set('folderId', folderId);
-    }
+  getContents(folderId: string | null, position: PagePosition): Observable<FolderContents> {
+    const params = pageParams(position, folderId ? new HttpParams().set('folderId', folderId) : new HttpParams());
 
     return this.http.get<FolderContents>(`${this.baseUrl}/contents`, { params });
   }

@@ -34,7 +34,8 @@ internal sealed class StoredDocumentConfiguration : IEntityTypeConfiguration<Sto
             .HasConversion(UtcDateTimeConversion.Instance)
             .IsRequired();
         builder.HasIndex(document => document.FolderId);
-        builder.HasIndex(document => document.OwnerId);
+        builder.HasIndex(document => new { document.OwnerId, document.FolderId, document.Name, document.Id });
+        builder.HasIndex(document => new { document.Name, document.Id });
         builder.HasOne<Folder>()
             .WithMany()
             .HasForeignKey(document => document.FolderId)

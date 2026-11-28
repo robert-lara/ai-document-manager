@@ -38,7 +38,7 @@
           </li>
         }
       </ul>
-      <app-pager [page]="documents()!.page" [pageSize]="documents()!.pageSize" [totalCount]="documents()!.totalCount" (pageChange)="load($event)" />
+      <app-pager [list]="documents()!" (moved)="load($event)" />
     </div>
   }
 

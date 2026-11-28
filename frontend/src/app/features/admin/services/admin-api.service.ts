@@ -4,6 +4,8 @@ import { HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environment/environment';
 import { PagedList } from '../../../common/paged-list.model';
+import { pageParams } from '../../../common/page-params.util';
+import { PagePosition } from '../../../common/page-position.model';
 import { UserRole } from '../../../common/user-role.enum';
 import { AdminDocument } from '../models/admin-document.model';
 import { AuditEntry } from '../models/audit-entry.model';
@@ -65,8 +67,8 @@ export class AdminApiService {
     return this.http.delete<void>(`${this.invitationsUrl}/${invitationId}`);
   }
 
-  listAllDocuments(page: number): Observable<PagedList<AdminDocument>> {
-    return this.http.get<PagedList<AdminDocument>>(`${this.documentsUrl}/all`, { params: new HttpParams().set('page', page) });
+  listAllDocuments(position: PagePosition): Observable<PagedList<AdminDocument>> {
+    return this.http.get<PagedList<AdminDocument>>(`${this.documentsUrl}/all`, { params: pageParams(position) });
   }
 
   listGrants(documentId: string): Observable<DocumentGrant[]> {
