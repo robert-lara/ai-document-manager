@@ -8,18 +8,24 @@ public sealed class DeleteFolderCommandHandler : ICommandHandler<DeleteFolderCom
 {
     private readonly IFolderRepository _folders;
     private readonly IDocumentRepository _documents;
-    private readonly IDocumentFileStore _files;
+    private readonly IFileDeletionQueue _fileDeletions;
+    private readonly IFileCleanupSignal _cleanup;
+    private readonly ITransactionRunner _transactions;
     private readonly IAuditLog _audit;
 
     public DeleteFolderCommandHandler(
         IFolderRepository folders,
         IDocumentRepository documents,
-        IDocumentFileStore files,
+        IFileDeletionQueue fileDeletions,
+        IFileCleanupSignal cleanup,
+        ITransactionRunner transactions,
         IAuditLog audit)
     {
         _folders = folders;
         _documents = documents;
-        _files = files;
+        _fileDeletions = fileDeletions;
+        _cleanup = cleanup;
+        _transactions = transactions;
         _audit = audit;
     }
 
@@ -27,15 +33,18 @@ public sealed class DeleteFolderCommandHandler : ICommandHandler<DeleteFolderCom
     {
         var folder = await _folders.GetAsync(command.FolderId, cancellationToken);
         var hierarchy = new FolderHierarchy(await _folders.ListAllAsync(cancellationToken));
-        var documents = await _documents.ListInFoldersAsync(hierarchy.SubtreeIdsOf(folder.Id), cancellationToken);
+        var documents = await _documents.ListFilesInFoldersAsync(hierarchy.SubtreeIdsOf(folder.Id), cancellationToken);
 
-        await _folders.RemoveAsync(folder.Id, cancellationToken);
+        await _transactions.RunAsync(
+            async token =>
+            {
+                await _folders.RemoveAsync(folder.Id, token);
+                await _fileDeletions.EnqueueAsync(documents.Select(document => document.StorageKey).ToList(), token);
+                await _audit.RecordManyAsync(AuditAction.Deleted, documents, token);
+            },
+            cancellationToken);
 
-        foreach (var document in documents)
-        {
-            await _files.DeleteAsync(document.StorageKey, cancellationToken);
-            await _audit.RecordAsync(AuditAction.Deleted, document.Id, document.Name, cancellationToken);
-        }
+        _cleanup.Notify();
 
         return Unit.Value;
     }

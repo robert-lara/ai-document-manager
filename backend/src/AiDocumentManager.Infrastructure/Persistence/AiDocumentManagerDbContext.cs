@@ -28,6 +28,8 @@ public sealed class AiDocumentManagerDbContext : IdentityDbContext<AppUser, Iden
 
     public DbSet<SecurityPolicy> SecurityPolicies => Set<SecurityPolicy>();
 
+    internal DbSet<PendingFileDeletion> PendingFileDeletions => Set<PendingFileDeletion>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

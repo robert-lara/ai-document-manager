@@ -7,14 +7,24 @@ namespace AiDocumentManager.Application.Documents.DeleteDocument;
 public sealed class DeleteDocumentCommandHandler : ICommandHandler<DeleteDocumentCommand, Unit>
 {
     private readonly IDocumentRepository _documents;
-    private readonly IDocumentFileStore _files;
+    private readonly IFileDeletionQueue _fileDeletions;
+    private readonly IFileCleanupSignal _cleanup;
+    private readonly ITransactionRunner _transactions;
     private readonly IDocumentAccess _access;
     private readonly IAuditLog _audit;
 
-    public DeleteDocumentCommandHandler(IDocumentRepository documents, IDocumentFileStore files, IDocumentAccess access, IAuditLog audit)
+    public DeleteDocumentCommandHandler(
+        IDocumentRepository documents,
+        IFileDeletionQueue fileDeletions,
+        IFileCleanupSignal cleanup,
+        ITransactionRunner transactions,
+        IDocumentAccess access,
+        IAuditLog audit)
     {
         _documents = documents;
-        _files = files;
+        _fileDeletions = fileDeletions;
+        _cleanup = cleanup;
+        _transactions = transactions;
         _access = access;
         _audit = audit;
     }
@@ -25,9 +35,16 @@ public sealed class DeleteDocumentCommandHandler : ICommandHandler<DeleteDocumen
 
         var document = await _documents.GetAsync(command.DocumentId, cancellationToken);
 
-        await _documents.RemoveAsync(document.Id, cancellationToken);
-        await _files.DeleteAsync(document.StorageKey, cancellationToken);
-        await _audit.RecordAsync(AuditAction.Deleted, document.Id, document.Name, cancellationToken);
+        await _transactions.RunAsync(
+            async token =>
+            {
+                await _documents.RemoveAsync(document.Id, token);
+                await _fileDeletions.EnqueueAsync([document.StorageKey], token);
+                await _audit.RecordAsync(AuditAction.Deleted, document.Id, document.Name, token);
+            },
+            cancellationToken);
+
+        _cleanup.Notify();
 
         return Unit.Value;
     }

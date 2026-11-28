@@ -1,4 +1,5 @@
 using AiDocumentManager.Application.Abstractions;
+using AiDocumentManager.Application.Documents;
 using AiDocumentManager.Domain.Documents;
 using AiDocumentManager.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
@@ -30,7 +31,7 @@ internal sealed class DocumentRepository : IDocumentRepository
             cancellationToken);
     }
 
-    public async Task<IReadOnlyList<StoredDocument>> ListInFoldersAsync(
+    public async Task<IReadOnlyList<DocumentFileReference>> ListFilesInFoldersAsync(
         IReadOnlyCollection<Guid> folderIds,
         CancellationToken cancellationToken)
     {
@@ -39,6 +40,7 @@ internal sealed class DocumentRepository : IDocumentRepository
         return await _context.Documents
             .AsNoTracking()
             .Where(item => item.OwnerId == _user.UserId && item.FolderId != null && folderIdList.Contains(item.FolderId.Value))
+            .Select(item => new DocumentFileReference(item.Id, item.Name, item.StorageKey))
             .ToListAsync(cancellationToken);
     }
 
