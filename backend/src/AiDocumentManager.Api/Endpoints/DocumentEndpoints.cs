@@ -9,6 +9,7 @@ using AiDocumentManager.Application.Documents.ListSharedDocuments;
 using AiDocumentManager.Application.Documents.SetDocumentGrant;
 using AiDocumentManager.Application.Documents.MoveDocument;
 using AiDocumentManager.Application.Documents.UploadDocument;
+using AiDocumentManager.Application.Paging;
 using AiDocumentManager.Application.Search;
 using Microsoft.AspNetCore.Mvc;
 
@@ -46,17 +47,25 @@ internal static class DocumentEndpoints
     }
 
     private static async Task<IResult> ListSharedAsync(
-        IQueryHandler<ListSharedDocumentsQuery, IReadOnlyList<SharedDocumentDto>> handler,
+        int? page,
+        int? pageSize,
+        IQueryHandler<ListSharedDocumentsQuery, PagedList<SharedDocumentDto>> handler,
         CancellationToken cancellationToken)
     {
-        return Results.Ok(await handler.HandleAsync(new ListSharedDocumentsQuery(), cancellationToken));
+        var query = new ListSharedDocumentsQuery(PageRequests.From(page, pageSize));
+
+        return Results.Ok(await handler.HandleAsync(query, cancellationToken));
     }
 
     private static async Task<IResult> ListAllAsync(
-        IQueryHandler<ListAllDocumentsQuery, IReadOnlyList<AdminDocumentDto>> handler,
+        int? page,
+        int? pageSize,
+        IQueryHandler<ListAllDocumentsQuery, PagedList<AdminDocumentDto>> handler,
         CancellationToken cancellationToken)
     {
-        return Results.Ok(await handler.HandleAsync(new ListAllDocumentsQuery(), cancellationToken));
+        var query = new ListAllDocumentsQuery(PageRequests.From(page, pageSize));
+
+        return Results.Ok(await handler.HandleAsync(query, cancellationToken));
     }
 
     private static async Task<IResult> ListGrantsAsync(

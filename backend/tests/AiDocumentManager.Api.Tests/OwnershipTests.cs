@@ -27,7 +27,7 @@ public sealed class OwnershipTests : IClassFixture<AiDocumentManagerFactory>
         var bobContents = await ApiSession.JsonOf(await bob.Session.GetAsync("/api/folders/contents"));
 
         Assert.Equal(0, bobTree.GetArrayLength());
-        Assert.Equal(0, bobContents.GetProperty("documents").GetArrayLength());
+        Assert.Equal(0, bobContents.GetProperty("documents").GetProperty("totalCount").GetInt32());
         Assert.Equal(0, await TestPeople.SearchCountAsync(bob.Session, "uniqueword-aardvark"));
         Assert.Equal(1, await TestPeople.SearchCountAsync(alice.Session, "uniqueword-aardvark"));
     }

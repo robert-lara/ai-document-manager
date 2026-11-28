@@ -1,9 +1,10 @@
 using AiDocumentManager.Application.Abstractions;
+using AiDocumentManager.Application.Paging;
 
 namespace AiDocumentManager.Application.Documents.ListSharedDocuments;
 
 public sealed class ListSharedDocumentsQueryHandler
-    : IQueryHandler<ListSharedDocumentsQuery, IReadOnlyList<SharedDocumentDto>>
+    : IQueryHandler<ListSharedDocumentsQuery, PagedList<SharedDocumentDto>>
 {
     private readonly IDocumentReader _documents;
 
@@ -12,10 +13,10 @@ public sealed class ListSharedDocumentsQueryHandler
         _documents = documents;
     }
 
-    public Task<IReadOnlyList<SharedDocumentDto>> HandleAsync(
+    public Task<PagedList<SharedDocumentDto>> HandleAsync(
         ListSharedDocumentsQuery query,
         CancellationToken cancellationToken)
     {
-        return _documents.ListSharedWithMeAsync(cancellationToken);
+        return _documents.ListSharedWithMeAsync(query.Page, cancellationToken);
     }
 }

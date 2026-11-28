@@ -2,8 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { EMPTY, Observable, Subject, catchError, combineLatest, concatMap, distinctUntilChanged, map, startWith, switchMap, tap } from 'rxjs';
+import { EMPTY, Observable, Subject, catchError, concatMap, distinctUntilChanged, map, startWith, switchMap, tap } from 'rxjs';
 import { describeApiError } from '../../../common/api-error-message.util';
+import { PagerComponent } from '../../../common/pager.component';
 import { BreadcrumbsComponent } from '../components/breadcrumbs.component';
 import { DocumentListComponent } from '../components/document-list.component';
 import { FolderListComponent } from '../components/folder-list.component';
@@ -38,6 +39,7 @@ const HTTP_NOT_FOUND = 404;
     LibraryStatsComponent,
     MoveDialogComponent,
     NewFolderFormComponent,
+    PagerComponent,
     UploadQueueComponent,
     UploadZoneComponent,
   ],
@@ -52,6 +54,7 @@ export class LibraryPage {
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly refreshRequests = new Subject<void>();
+  private readonly pageRequests = new Subject<number>();
   private readonly uploadRequests = new Subject<UploadRequest>();
   private nextUploadId = 1;
 
@@ -66,12 +69,9 @@ export class LibraryPage {
   protected readonly uploads = signal<UploadItem[]>([]);
   protected readonly autoOrganise = signal(false);
   protected readonly moveRequest = signal<MoveRequest | null>(null);
-  protected readonly totalBytes = computed(
-    () => this.contents()?.documents.reduce((total, document) => total + document.sizeInBytes, 0) ?? 0,
-  );
   protected readonly isEmpty = computed(() => {
     const current = this.contents();
-    return current !== null && current.folders.length === 0 && current.documents.length === 0;
+    return current !== null && current.folders.length === 0 && current.documents.totalCount === 0;
   });
 
   constructor() {
@@ -82,6 +82,10 @@ export class LibraryPage {
   protected openFolder(folderId: string | null): void {
     this.errorMessage.set('');
     void this.router.navigate([], { queryParams: { [FOLDER_QUERY_PARAMETER]: folderId } });
+  }
+
+  protected goToPage(page: number): void {
+    this.pageRequests.next(page);
   }
 
   protected createFolder(name: string): void {
@@ -180,13 +184,26 @@ export class LibraryPage {
       distinctUntilChanged(),
     );
 
-    combineLatest([folderChanges, this.refreshRequests.pipe(startWith(undefined))])
+    folderChanges
       .pipe(
+        switchMap((folderId) =>
+          this.pageRequests.pipe(
+            startWith(1),
+            switchMap((page) => this.refreshRequests.pipe(startWith(undefined), map(() => ({ folderId, page })))),
+          ),
+        ),
         tap(() => this.isLoading.set(true)),
-        switchMap(([folderId]) => this.folderApi.getContents(folderId).pipe(catchError((error) => this.handleLoadFailure(error)))),
+        switchMap(({ folderId, page }) =>
+          this.folderApi.getContents(folderId, page).pipe(catchError((error) => this.handleLoadFailure(error))),
+        ),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((contents) => {
+        if (contents.documents.items.length === 0 && contents.documents.page > 1) {
+          this.goToPage(contents.documents.page - 1);
+          return;
+        }
+
         this.contents.set(contents);
         this.isLoading.set(false);
       });
