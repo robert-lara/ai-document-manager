@@ -8,4 +8,5 @@ public sealed record DocumentSummaryDto(
     DocumentKind Kind,
     long SizeInBytes,
     string Summary,
-    DateTime UploadedAtUtc);
+    DateTime UploadedAtUtc,
+    DocumentProcessingState ProcessingState);

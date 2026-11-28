@@ -49,13 +49,13 @@ public sealed class ApiSession
         return _client.PostAsync("/api/documents", form);
     }
 
-    public Task<HttpResponseMessage> UploadIntoAsync(Guid folderId, string fileName, string text)
+    public Task<HttpResponseMessage> UploadIntoAsync(Guid folderId, string fileName, string text, string placement = "InChosenFolder")
     {
         var form = new MultipartFormDataContent
         {
             { new StringContent(text), "file", fileName },
             { new StringContent(folderId.ToString()), "folderId" },
-            { new StringContent("InChosenFolder"), "placement" }
+            { new StringContent(placement), "placement" }
         };
 
         return _client.PostAsync("/api/documents", form);

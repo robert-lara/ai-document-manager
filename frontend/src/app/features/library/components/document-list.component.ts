@@ -3,6 +3,7 @@ import { Component, input, output } from '@angular/core';
 import { DocumentKindLabelPipe } from '../../../common/document-kind-label.pipe';
 import { documentContentUrl } from '../../../common/document-content-url.util';
 import { FileSizePipe } from '../../../common/file-size.pipe';
+import { DocumentProcessingState } from '../models/document-processing-state.enum';
 import { DocumentSummary } from '../models/document-summary.model';
 import { LibraryItemKind } from '../models/library-item-kind.enum';
 import { beginItemDrag } from '../utils/item-drag.util';
@@ -36,7 +37,11 @@ import { beginItemDrag } from '../utils/item-drag.util';
               <span class="kind-badge">{{ document.kind | documentKindLabel }}</span>
               <span class="row__name">{{ document.name }}</span>
             </a>
-            @if (document.summary) {
+            @if (document.processingState === states.Processing) {
+              <p class="row__summary">Processing…</p>
+            } @else if (document.processingState === states.Unreadable) {
+              <p class="row__summary">The text in this file could not be read, so it will not appear in search.</p>
+            } @else if (document.summary) {
               <p class="row__summary">{{ document.summary }}</p>
             }
           </div>
@@ -58,6 +63,7 @@ export class DocumentListComponent {
   readonly deleteRequested = output<DocumentSummary>();
 
   protected readonly contentUrl = documentContentUrl;
+  protected readonly states = DocumentProcessingState;
 
   protected onDragStart(event: DragEvent, document: DocumentSummary): void {
     beginItemDrag(event, { kind: LibraryItemKind.Document, id: document.id, name: document.name });
