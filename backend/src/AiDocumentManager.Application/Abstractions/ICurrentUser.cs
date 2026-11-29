@@ -11,4 +11,6 @@ public interface ICurrentUser
     bool IsAdmin { get; }
 
     bool IsSystemAdmin { get; }
+
+    bool IsConnectedApp { get; }
 }

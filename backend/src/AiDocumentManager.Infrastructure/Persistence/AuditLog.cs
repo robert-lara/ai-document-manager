@@ -19,7 +19,7 @@ internal sealed class AuditLog : IAuditLog
 
     public async Task RecordAsync(AuditAction action, Guid documentId, string documentName, CancellationToken cancellationToken)
     {
-        _context.AuditEntries.Add(AuditEntry.Create(_user.UserId, action, documentId, documentName, _clock.GetUtcNow().UtcDateTime));
+        _context.AuditEntries.Add(AuditEntry.Create(_user.UserId, ActionFor(action), documentId, documentName, _clock.GetUtcNow().UtcDateTime));
         await _context.SaveChangesAsync(cancellationToken);
     }
 
@@ -30,7 +30,12 @@ internal sealed class AuditLog : IAuditLog
     {
         var now = _clock.GetUtcNow().UtcDateTime;
 
-        _context.AuditEntries.AddRange(documents.Select(document => AuditEntry.Create(_user.UserId, action, document.Id, document.Name, now)));
+        _context.AuditEntries.AddRange(documents.Select(document => AuditEntry.Create(_user.UserId, ActionFor(action), document.Id, document.Name, now)));
         await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    private AuditAction ActionFor(AuditAction action)
+    {
+        return _user.IsConnectedApp ? AuditActionRules.ThroughClaude(action) : action;
     }
 }

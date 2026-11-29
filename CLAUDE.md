@@ -49,6 +49,8 @@ Claude talks to the app at `/mcp` (`Api/Mcp`, the `ModelContextProtocol.AspNetCo
 - Every request is checked again (`ConnectedAppTokenCheck`): the connection must not be revoked, and the person must still be allowed with the same security stamp. Disconnecting, deactivation, a role change or the 2FA policy stop Claude at once. The token needs `documents.read`.
 - `HttpCurrentUser` reads `sub` and `role` from the token, so tools are scoped to the person like every other handler.
 - Tools (`DocumentReadTools`) only call query handlers: `search_documents`, `list_folder` (keyset pages of 50), `read_document` (`ReadDocumentTextQuery`, up to 100,000 characters, audited as `ReadByClaude`). Domain and validation errors become MCP tool errors (`ToolErrors`).
+- Write tools (`DocumentWriteTools`) need `documents.write` (`[Authorize(Policy = "mcp-write")]` with the SDK's authorization filters), so a read-only connection doesn't even see them. `upload_document` saves text files only (.md, .txt, .json, .csv, up to 1 MB) through the normal upload and background processing. `move_document` and `delete_document` reuse the commands and their access checks. Only delete is marked destructive, so Claude asks first.
+- `ICurrentUser.IsConnectedApp` is true for token requests, and `AuditLog` then records `UploadedByClaude` and `DeletedByClaude` (`AuditActionRules.ThroughClaude`).
 
 ## Access control
 
@@ -95,7 +97,7 @@ All settings are environment variables (`Database__ConnectionString`, `FileStora
 
 ## Audit log
 
-`IAuditLog` records `AuditEntry` rows (`Uploaded`, `Downloaded`, `ReadByAssistant`, `ReadByClaude`, `Deleted`) with the user, document id and document name at the time. The handlers that touch documents record them (upload, download, delete document, delete folder for every document inside, the assistant's `read_document` tool and the MCP `read_document` tool). This is the one place a query handler writes: the audit log is an append-only record, not application state. `GET /api/audit` (Admin and System Admin) pages backwards with `before`.
+`IAuditLog` records `AuditEntry` rows (`Uploaded`, `Downloaded`, `ReadByAssistant`, `ReadByClaude`, `Deleted`, `UploadedByClaude`, `DeletedByClaude`) with the user, document id and document name at the time. The handlers that touch documents record them (upload, download, delete document, delete folder for every document inside, the assistant's `read_document` tool and the MCP `read_document` tool). This is the one place a query handler writes: the audit log is an append-only record, not application state. `GET /api/audit` (Admin and System Admin) pages backwards with `before`.
 
 ## Database and file storage
 
