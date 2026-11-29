@@ -34,5 +34,6 @@ public sealed class AiDocumentManagerDbContext : IdentityDbContext<AppUser, Iden
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AiDocumentManagerDbContext).Assembly);
+        modelBuilder.UseOpenIddict<Guid>();
     }
 }

@@ -29,6 +29,16 @@ ASP.NET Core Identity does all of it: `AppUser : IdentityUser<Guid>`, `UserManag
 - Two-factor sign-in uses Identity's authenticator provider and recovery codes (`Users/TwoFactor`). Login answers 202 `{ requiresTwoFactor: true }`, then `/api/auth/login-2fa` calls `TwoFactorAuthenticatorSignInAsync` or `TwoFactorRecoveryCodeSignInAsync`. Changing 2FA updates the security stamp, so the account endpoints call `RefreshSignInAsync` to keep the current session.
 - A System Admin can require 2FA for everyone (`SecurityPolicy`, `/api/settings/security`; they must have 2FA on themselves first). `TwoFactorRequirementMiddleware` then answers 403 `TwoFactorSetupRequired` to every API call except `/api/auth/*`, `/api/account/two-factor*` and `/api/setup/status` for people without 2FA, `CurrentUserDto.MustSetUpTwoFactor` tells the SPA to send them to `/account/security`, and turning 2FA off is refused.
 
+## Connecting Claude (OAuth)
+
+OpenIddict (`Api/OAuth`) runs on top of Identity so Claude can sign in as a person. Never write a custom token system or a registration endpoint.
+
+- Only Claude's two published client IDs are registered (`ClaudeClients`, seeded at startup): `https://claude.ai/oauth/mcp-oauth-client-metadata` (claude.ai, the desktop app, mobile) and `https://claude.ai/oauth/claude-code-client-metadata` (Claude Code, a native app, so any localhost port works). Discovery advertises `client_id_metadata_document_supported` and `none` so Claude picks them (`ClientMetadataDocumentSupport`). Any other client is refused.
+- Tokens are Data Protection tokens, protected by the sign-in keys folder, so they survive restarts. OpenIddict still demands signing and encryption keys at startup, so it gets throwaway ones. Never grant `openid`: identity tokens would use those throwaway keys.
+- `GET /connect/authorize` sends the browser to the SPA's `/connect/approve` page. The page posts the same parameters back with `decision` (`read`, `change` or anything else to refuse). The signed-in person's cookie is SameSite=Strict, so a post from another site is treated as signed out.
+- Scopes: `documents.read`, `documents.write`, `offline_access`. Access tokens last 15 minutes and refresh tokens rotate. `/connect/token` refuses with `invalid_grant` when the person is locked out or deactivated, must set up 2FA, or has a new security stamp (role change), so they connect again.
+- The resource is `App:PublicUrl` + `/mcp`. Without a public URL (Development only) resource validation is off.
+
 ## Access control
 
 Everything under `/api` except `/api/auth/login`, `/api/auth/accept-invitation`, `/api/setup/status` and `/healthz` needs a signed-in user (cookie session, fallback authorization policy). Roles are `User`, `Admin` and `SystemAdmin`.

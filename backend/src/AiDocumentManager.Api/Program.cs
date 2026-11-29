@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using AiDocumentManager.Api.Endpoints;
 using AiDocumentManager.Api.ExceptionHandling;
+using AiDocumentManager.Api.OAuth;
 using AiDocumentManager.Api.Processing;
 using AiDocumentManager.Api.Security;
 using AiDocumentManager.Api.Setup;
@@ -91,6 +92,9 @@ builder.Services
     .PersistKeysToFileSystem(new DirectoryInfo(Path.IsPathRooted(keysDirectory) ? keysDirectory : Path.Combine(builder.Environment.ContentRootPath, keysDirectory)));
 
 builder.Services.AddAiDocumentManagerIdentity(requireSecureCookies);
+builder.Services.AddAiDocumentManagerOAuth(publicUrl, requireSecureCookies);
+builder.Services.AddScoped<ConnectedAppAccess>();
+builder.Services.AddScoped<ConnectedAppIdentityFactory>();
 
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
@@ -121,6 +125,7 @@ var app = builder.Build();
 
 await app.Services.MigrateDatabaseAsync();
 await app.Services.SeedRolesAsync();
+await app.Services.SeedClaudeClientsAsync();
 await AdministratorInvitation.EnsureAsync(app.Services, adminEmail);
 
 app.UseForwardedHeaders();
@@ -144,6 +149,7 @@ app.UseMiddleware<TwoFactorRequirementMiddleware>();
 app.MapGet(HealthPath, () => Results.Ok(new { status = "healthy" })).AllowAnonymous();
 app.MapSetupEndpoints();
 app.MapAuthEndpoints();
+app.MapOAuthEndpoints();
 app.MapAccountEndpoints();
 app.MapAuditEndpoints();
 app.MapSettingsEndpoints();
