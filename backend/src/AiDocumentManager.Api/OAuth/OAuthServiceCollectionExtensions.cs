@@ -50,6 +50,19 @@ internal static class OAuthServiceCollectionExtensions
                 {
                     host.DisableTransportSecurityRequirement();
                 }
+            })
+            .AddValidation(options =>
+            {
+                options.UseLocalServer();
+                options.UseDataProtection();
+                options.UseAspNetCore();
+                options.EnableAuthorizationEntryValidation();
+                options.AddEventHandler(ConnectedAppTokenCheck.Descriptor);
+
+                if (Uri.TryCreate(publicUrl, UriKind.Absolute, out var issuer))
+                {
+                    options.AddAudiences(new Uri(issuer, McpPath).AbsoluteUri);
+                }
             });
 
         return services;

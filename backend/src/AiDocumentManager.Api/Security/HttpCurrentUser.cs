@@ -2,6 +2,7 @@ using System.Security.Claims;
 using AiDocumentManager.Application.Abstractions;
 using AiDocumentManager.Domain.Exceptions;
 using AiDocumentManager.Domain.Users;
+using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace AiDocumentManager.Api.Security;
 
@@ -15,10 +16,10 @@ internal sealed class HttpCurrentUser : ICurrentUser
     }
 
     public Guid UserId =>
-        Guid.TryParse(Principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : throw new AccessDeniedException();
+        Guid.TryParse((Principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? Principal.FindFirstValue(Claims.Subject)), out var id) ? id : throw new AccessDeniedException();
 
     public UserRole Role =>
-        Enum.TryParse<UserRole>(Principal.FindFirstValue(ClaimTypes.Role), out var role) ? role : throw new AccessDeniedException();
+        Enum.TryParse<UserRole>((Principal.FindFirstValue(ClaimTypes.Role) ?? Principal.FindFirstValue(Claims.Role)), out var role) ? role : throw new AccessDeniedException();
 
     public bool IsAdmin => Role >= UserRole.Admin;
 
