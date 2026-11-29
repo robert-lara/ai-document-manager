@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import QRCode from 'qrcode';
 import { describeApiError } from '../../../common/api-error-message.util';
 import { AuthService } from '../../../common/auth.service';
+import { ConnectedAppsComponent } from '../../connect/components/connected-apps.component';
 import { TwoFactorSetup } from '../models/two-factor-setup.model';
 import { TwoFactorStatus } from '../models/two-factor-status.model';
 import { TwoFactorApiService } from '../services/two-factor-api.service';
@@ -11,6 +12,7 @@ const CODE_LENGTH = 6;
 
 @Component({
   selector: 'app-security-page',
+  imports: [ConnectedAppsComponent],
   templateUrl: './security.page.html',
   styleUrl: './security.page.css',
 })

@@ -80,4 +80,10 @@
       </div>
     }
   }
+
+  @if (status(); as current) {
+    @if (!current.required || current.enabled) {
+      <app-connected-apps />
+    }
+  }
 </section>

@@ -39,6 +39,10 @@ export const appRoutes: Routes = [
             loadChildren: () => import('./features/assistant/assistant.route').then((module) => module.assistantRoutes),
           },
           {
+            path: 'connect',
+            loadChildren: () => import('./features/connect/connect.route').then((module) => module.connectRoutes),
+          },
+          {
             path: 'account',
             loadChildren: () => import('./features/account/account.route').then((module) => module.accountRoutes),
           },
