@@ -7,6 +7,7 @@ Upload, organise and full-text search documents (PDF, DOC, DOCX, MD, TXT, JSON, 
 - Settings are environment variables. Nothing secret is written inside the container.
 - Claude (through the Microsoft Agent Framework) answers questions with cited sources, summarises uploads, files them into folders and reads scanned PDFs. All of it is optional: without an Anthropic API key the app still stores and searches documents.
 - Sign-in uses ASP.NET Core Identity, with email verification, invitations and per-document permissions.
+- People can connect their own Claude (desktop app, claude.ai or Claude Code) to search, read and, if they allow it, save, move and delete their documents. See [Use with Claude](#use-with-claude).
 
 ## Deploy to Azure
 
@@ -77,6 +78,62 @@ Each document can be shared with individual people using three independent permi
 
 Owners always have every permission. Users who cannot see a document get a 404, so its existence is not revealed.
 
+## Use with Claude
+
+Each person can connect their own Claude to the app. Claude then works as that person and only sees documents they can see.
+
+Before anyone connects:
+
+1. The app must be reachable on the internet over HTTPS. The Claude desktop app and claude.ai connect from Anthropic's servers, not from the person's computer.
+2. The app must know its exact public address. With Docker Compose, set `DOMAIN` in `.env` (for example `docs.example.com`). Anywhere else, set `App__PublicUrl` (for example `https://docs.example.com`).
+3. If a firewall sits in front of the app, allow Anthropic's addresses `160.79.104.0/21`.
+
+The app's Claude address is your app address plus `/mcp`, for example `https://docs.example.com/mcp`.
+
+### Claude desktop app and claude.ai
+
+1. Go to claude.ai → Customize → Connectors.
+2. Click Add, then Add custom connector.
+3. Type a name, such as `AI Document Manager`, and paste the `/mcp` address.
+4. Leave the sign-in settings as Claude detects them ("Use Claude's published identity").
+5. Click Add, then Connect.
+6. Sign in to AI Document Manager in the window that opens.
+7. Choose "Read your documents" or "Read and change your documents", then click Allow.
+
+The connector also appears in the Claude desktop app and on mobile. On Team and Enterprise plans an Owner adds it under Organization settings → Connectors, and each member then clicks Connect.
+
+### Claude Code
+
+1. Run:
+   ```bash
+   claude mcp add --transport http ai-documents https://docs.example.com/mcp
+   ```
+2. Start Claude Code and type `/mcp`.
+3. Pick `ai-documents` and sign in in the browser window that opens.
+4. Choose what Claude may do and click Allow.
+
+### What Claude can do
+
+| Access | Tools |
+| --- | --- |
+| Read your documents | Search, list folders, read a document (up to 100,000 characters) |
+| Read and change your documents | All of the above, plus save a new text file (.md, .txt, .json or .csv, up to 1 MB), move a document, delete a document |
+
+- Claude asks before deleting.
+- Every read, upload and delete through Claude shows in Admin → Activity as "Read by Claude", "Uploaded by Claude" or "Deleted by Claude".
+- Each person sees their connections under Security → Connected apps and can disconnect them there. Disconnecting stops Claude at once.
+- Deactivating someone, changing their role, or requiring two-factor sign-in when they don't have it also stops their Claude at once. They connect again after signing in.
+
+### Private networks
+
+If the app is only reachable inside your network, the Claude desktop app and claude.ai can't connect to it. Claude Code still works, because it connects from the person's own computer. Enterprise plans can also use Anthropic's MCP tunnels.
+
+### If it doesn't connect
+
+- "Couldn't reach the MCP server": check that `https://your-address/.well-known/oauth-protected-resource/mcp` opens in a browser and shows your address.
+- Sign-in fails right after you allow it: check that the app's public address (`DOMAIN` or `App__PublicUrl`) matches the address you pasted, without `/mcp`.
+- Claude was connected before but stopped working: the person may have been deactivated, changed role or disconnected it. Click Connect again.
+
 ## Run it from source
 
 Requirements: .NET 10 SDK, Node 22 and Docker.
@@ -107,6 +164,7 @@ See [docs/deployment.md](docs/deployment.md): building the image, pushing it to 
 - Invitation links are single-use, expire after 7 days and are stored only as hashes. Accepting one confirms that person's address.
 - Role changes and deactivation take effect on the next request, and the person has to sign in again.
 - The AI assistant reads documents through the same permission checks as the user asking, so it can only use what that person is allowed to read.
+- Claude connections use OAuth through ASP.NET Core Identity and OpenIddict. Only Claude's own published client IDs are accepted, each person approves the access level, and the tokens are protected by the same sign-in keys. Every request from Claude is checked again, so disconnecting, deactivation and role changes apply at once.
 - Uploaded document text is treated as untrusted data in every AI prompt.
 - Security headers (CSP, nosniff, frame denial, no-referrer) are sent on every response.
 - Secrets live only in environment variables. Blob Storage holds only the uploaded documents. The sign-in keys are kept in the `keys` volume, unencrypted, like the default ASP.NET Core setup; anyone who can read that volume could forge sign-in cookies, so keep it private.
