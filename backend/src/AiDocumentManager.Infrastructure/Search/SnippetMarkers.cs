@@ -1,6 +1,6 @@
 namespace AiDocumentManager.Infrastructure.Search;
 
-internal static class SnippetMarkers
+public static class SnippetMarkers
 {
     public const string Start = "⟦";
     public const string End = "⟧";

@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using AiDocumentManager.Api.Endpoints;
 using AiDocumentManager.Api.ExceptionHandling;
+using AiDocumentManager.Api.Mcp;
 using AiDocumentManager.Api.OAuth;
 using AiDocumentManager.Api.Processing;
 using AiDocumentManager.Api.Security;
@@ -96,6 +97,7 @@ builder.Services.AddAiDocumentManagerOAuth(publicUrl, requireSecureCookies);
 builder.Services.AddScoped<ConnectedAppAccess>();
 builder.Services.AddScoped<ConnectedAppIdentityFactory>();
 builder.Services.AddScoped<ConnectedAppDirectory>();
+builder.Services.AddAiDocumentManagerMcp(publicUrl);
 
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
@@ -159,6 +161,7 @@ app.MapUserEndpoints();
 app.MapFolderEndpoints();
 app.MapDocumentEndpoints();
 app.MapAssistantEndpoints();
+app.MapMcp(OAuthServiceCollectionExtensions.McpPath).RequireAuthorization(McpServiceCollectionExtensions.PolicyName);
 
 if (Directory.Exists(app.Environment.WebRootPath ?? string.Empty))
 {

@@ -41,6 +41,15 @@ OpenIddict (`Api/OAuth`) runs on top of Identity so Claude can sign in as a pers
 - Scopes: `documents.read`, `documents.write`, `offline_access`. Access tokens last 15 minutes and refresh tokens rotate. `/connect/token` refuses with `invalid_grant` when the person is locked out or deactivated, must set up 2FA, or has a new security stamp (role change), so they connect again.
 - The resource is `App:PublicUrl` + `/mcp`. Without a public URL (Development only) resource validation is off.
 
+## MCP endpoint (`/mcp`)
+
+Claude talks to the app at `/mcp` (`Api/Mcp`, the `ModelContextProtocol.AspNetCore` SDK, stateless HTTP).
+
+- Only OAuth bearer tokens work there, never the cookie: the `mcp` policy uses the MCP scheme, which forwards to OpenIddict validation and answers 401 with `WWW-Authenticate: Bearer resource_metadata=…`. `/.well-known/oauth-protected-resource/mcp` names the resource (`App:PublicUrl` + `/mcp`), the issuer and the scopes.
+- Every request is checked again (`ConnectedAppTokenCheck`): the connection must not be revoked, and the person must still be allowed with the same security stamp. Disconnecting, deactivation, a role change or the 2FA policy stop Claude at once. The token needs `documents.read`.
+- `HttpCurrentUser` reads `sub` and `role` from the token, so tools are scoped to the person like every other handler.
+- Tools (`DocumentReadTools`) only call query handlers: `search_documents`, `list_folder` (keyset pages of 50), `read_document` (`ReadDocumentTextQuery`, up to 100,000 characters, audited as `ReadByClaude`). Domain and validation errors become MCP tool errors (`ToolErrors`).
+
 ## Access control
 
 Everything under `/api` except `/api/auth/login`, `/api/auth/accept-invitation`, `/api/setup/status` and `/healthz` needs a signed-in user (cookie session, fallback authorization policy). Roles are `User`, `Admin` and `SystemAdmin`.
@@ -86,7 +95,7 @@ All settings are environment variables (`Database__ConnectionString`, `FileStora
 
 ## Audit log
 
-`IAuditLog` records `AuditEntry` rows (`Uploaded`, `Downloaded`, `ReadByAssistant`, `Deleted`) with the user, document id and document name at the time. The handlers that touch documents record them (upload, download, delete document, delete folder for every document inside, and the assistant's `read_document` tool). This is the one place a query handler writes: the audit log is an append-only record, not application state. `GET /api/audit` (Admin and System Admin) pages backwards with `before`.
+`IAuditLog` records `AuditEntry` rows (`Uploaded`, `Downloaded`, `ReadByAssistant`, `ReadByClaude`, `Deleted`) with the user, document id and document name at the time. The handlers that touch documents record them (upload, download, delete document, delete folder for every document inside, the assistant's `read_document` tool and the MCP `read_document` tool). This is the one place a query handler writes: the audit log is an append-only record, not application state. `GET /api/audit` (Admin and System Admin) pages backwards with `before`.
 
 ## Database and file storage
 

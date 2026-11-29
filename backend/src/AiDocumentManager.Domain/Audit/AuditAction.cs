@@ -5,5 +5,6 @@ public enum AuditAction
     Uploaded,
     Downloaded,
     ReadByAssistant,
+    ReadByClaude,
     Deleted
 }
