@@ -8,7 +8,7 @@ public sealed class ApiSession
 {
     private readonly HttpClient _client;
 
-    public ApiSession(AiDocumentManagerFactory factory)
+    public ApiSession(WebApplicationFactory<Program> factory)
     {
         _client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -26,6 +26,11 @@ public sealed class ApiSession
     public Task<HttpResponseMessage> PostAsync(string path, object? body = null)
     {
         return _client.PostAsJsonAsync(path, body ?? new { });
+    }
+
+    public Task<HttpResponseMessage> PostFormAsync(string path, IEnumerable<KeyValuePair<string, string>> fields)
+    {
+        return _client.PostAsync(path, new FormUrlEncodedContent(fields));
     }
 
     public Task<HttpResponseMessage> PutAsync(string path, object body)
