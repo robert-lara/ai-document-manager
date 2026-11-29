@@ -4,4 +4,6 @@ export enum AuditAction {
   ReadByAssistant = 'ReadByAssistant',
   ReadByClaude = 'ReadByClaude',
   Deleted = 'Deleted',
+  UploadedByClaude = 'UploadedByClaude',
+  DeletedByClaude = 'DeletedByClaude',
 }

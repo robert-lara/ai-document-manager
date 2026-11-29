@@ -2,6 +2,7 @@ using System.Security.Claims;
 using AiDocumentManager.Application.Abstractions;
 using AiDocumentManager.Domain.Exceptions;
 using AiDocumentManager.Domain.Users;
+using OpenIddict.Abstractions;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace AiDocumentManager.Api.Security;
@@ -24,6 +25,8 @@ internal sealed class HttpCurrentUser : ICurrentUser
     public bool IsAdmin => Role >= UserRole.Admin;
 
     public bool IsSystemAdmin => Role == UserRole.SystemAdmin;
+
+    public bool IsConnectedApp => Principal.GetScopes().Length > 0;
 
     private ClaimsPrincipal Principal =>
         _accessor.HttpContext?.User is { Identity.IsAuthenticated: true } principal ? principal : throw new AccessDeniedException();

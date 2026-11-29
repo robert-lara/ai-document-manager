@@ -18,6 +18,8 @@ internal sealed class DocumentOwnerUser : ICurrentUser
 
     public bool IsSystemAdmin => false;
 
+    public bool IsConnectedApp => false;
+
     public void ActAs(Guid ownerId)
     {
         _ownerId = ownerId;
