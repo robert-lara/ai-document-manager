@@ -95,6 +95,7 @@ builder.Services.AddAiDocumentManagerIdentity(requireSecureCookies);
 builder.Services.AddAiDocumentManagerOAuth(publicUrl, requireSecureCookies);
 builder.Services.AddScoped<ConnectedAppAccess>();
 builder.Services.AddScoped<ConnectedAppIdentityFactory>();
+builder.Services.AddScoped<ConnectedAppDirectory>();
 
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
@@ -151,6 +152,7 @@ app.MapSetupEndpoints();
 app.MapAuthEndpoints();
 app.MapOAuthEndpoints();
 app.MapAccountEndpoints();
+app.MapConnectedAppEndpoints();
 app.MapAuditEndpoints();
 app.MapSettingsEndpoints();
 app.MapUserEndpoints();

@@ -12,7 +12,7 @@ export const authGuard: CanActivateFn = (_route, state) => {
   return auth.ensureResolved().pipe(
     map((user) => {
       if (!user) {
-        return router.createUrlTree(['/auth/login']);
+        return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: state.url } });
       }
 
       return user.mustSetUpTwoFactor && !state.url.startsWith(SECURITY_PATH) ? router.createUrlTree([SECURITY_PATH]) : true;

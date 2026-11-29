@@ -1,0 +1,47 @@
+.approve {
+  display: grid;
+  gap: 0.9rem;
+  width: min(30rem, 100%);
+  margin: 4rem auto 0;
+  padding: 2rem;
+}
+
+.approve h1 {
+  font-size: 1.8rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.approve__hint {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.approve__levels {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.approve__levels legend {
+  margin-bottom: 0.4rem;
+  font-weight: 550;
+}
+
+.approve__level {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.banner {
+  margin: 0;
+}
+
+.approve__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

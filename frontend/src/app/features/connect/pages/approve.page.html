@@ -1,0 +1,42 @@
+<section class="approve card">
+  @if (isUnknownApp()) {
+    <h1>This app can't connect</h1>
+    <p class="banner" role="alert">This connection request isn't valid. Start again from the app.</p>
+  } @else if (appName(); as name) {
+    <h1>Connect {{ name }}?</h1>
+    <p class="approve__hint">
+      {{ name }} wants to use AI Document Manager as {{ auth.currentUser()?.displayName }}. It will only see documents you can see.
+    </p>
+
+    <fieldset class="approve__levels">
+      <legend>What can {{ name }} do?</legend>
+      @for (option of levels; track option) {
+        @if (canChoose(option)) {
+          <label class="approve__level">
+            <input type="radio" name="level" [checked]="level() === option" (change)="choose(option)" />
+            <span>{{ describe(option) }}</span>
+          </label>
+        }
+      }
+    </fieldset>
+
+    @if (isLocalApp()) {
+      <p class="banner" role="note">
+        You'll go back to an app on this computer ({{ returnAddress?.host }}). Only allow this if you just started connecting
+        from Claude Code on this computer.
+      </p>
+    } @else {
+      <p class="approve__hint">You'll go back to {{ returnAddress?.host }}.</p>
+    }
+
+    <form class="approve__actions" method="post" [attr.action]="authorizePath">
+      @for (field of fields; track field.name) {
+        <input type="hidden" [name]="field.name" [value]="field.value" />
+      }
+      <button type="submit" class="button" name="decision" [value]="deny">Don't allow</button>
+      <button type="submit" class="button button--primary" name="decision" [value]="level()">Allow</button>
+    </form>
+  } @else {
+    <p class="approve__hint">Loading…</p>
+  }
+</section>
